@@ -25,7 +25,7 @@ from that checkout, activate the same library with
 `source("scripts/product-library.R")` and `activate_product_library()`.
 
 For an existing R library with the package dependencies installed, use
-`R CMD INSTALL OpenTrialDesign_0.5.0.tar.gz` with the verified release archive.
+`R CMD INSTALL OpenTrialDesign_0.5.1.tar.gz` with the verified release archive.
 Install the relevant optional engines for the intended workflows. The browser
 interface requires Shiny, HTML reporting requires rmarkdown and Pandoc, and
 PDF reporting additionally requires LaTeX. The repository's Docker image

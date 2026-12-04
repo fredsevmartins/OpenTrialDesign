@@ -1,4 +1,4 @@
-# Scientific evidence for OpenTrialDesign 0.5.0
+# Scientific evidence for OpenTrialDesign 0.5.1
 
 The [original scientific review](scientific-review/01_EXECUTIVE_SUMMARY.md)
 documents the baseline findings. The

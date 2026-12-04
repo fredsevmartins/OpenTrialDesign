@@ -208,10 +208,10 @@ export_bundle <- function(x, file, include_report = TRUE) {
       file.path(scratch, "enrollment-summary.csv"), row.names = FALSE)
   }
   saveRDS(x, file.path(scratch, "result.rds"))
-  writeLines(capture.output(print(x)), file.path(scratch, "summary.txt"))
-  writeLines(capture.output(dput(x$specification)), file.path(scratch, "assumptions.txt"))
-  writeLines(capture.output(dput(x$provenance)), file.path(scratch, "provenance.txt"))
-  writeLines(capture.output(utils::sessionInfo()), file.path(scratch, "session.txt"))
+  writeLines(utils::capture.output(print(x)), file.path(scratch, "summary.txt"))
+  writeLines(utils::capture.output(dput(x$specification)), file.path(scratch, "assumptions.txt"))
+  writeLines(utils::capture.output(dput(x$provenance)), file.path(scratch, "provenance.txt"))
+  writeLines(utils::capture.output(utils::sessionInfo()), file.path(scratch, "session.txt"))
   if (!is.null(x$project)) {
     write_project(x$project, file.path(scratch, "project.json"))
     utils::write.csv(review_project(x$project),file.path(scratch,"scientific-review.csv"),row.names=FALSE)

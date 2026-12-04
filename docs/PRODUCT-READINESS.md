@@ -22,6 +22,6 @@ checks also execute four extension fixtures. See the [catalog](../inst/examples/
 
 Deployment and release verification have separate records. The
 [operations guide](../deployment/README.md) describes installation and hosting.
-The [0.5.0 scientific remediation record](../audit/scientific-remediation/09_REGRESSION_TEST_RESULTS.md)
+The [0.5.1 scientific remediation record](../audit/scientific-remediation/09_REGRESSION_TEST_RESULTS.md)
 documents the numerical, package, browser, and Docker checks and
 [remaining scientific limitations](../audit/scientific-remediation/10_RESIDUAL_SCIENTIFIC_LIMITATIONS.md).

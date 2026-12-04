@@ -1,4 +1,4 @@
-## OpenTrialDesign 0.5.0
+## OpenTrialDesign 0.5.1
 
 This release modernizes the R Shiny interface across all 14 modules. It adds
 responsive sidebar navigation, scientific assumptions and technical details
@@ -19,5 +19,5 @@ imported project integrity, including replay and export.
   scope establishes no regulatory approval, clinical qualification, or scientific
   certification.
 
-[README and Docker instructions](https://github.com/fredsevmartins/OpenTrialDesign/blob/v0.5.0/README.md) ·
-[Scientific evidence and limitations](https://github.com/fredsevmartins/OpenTrialDesign/blob/v0.5.0/audit/PUBLICATION.md)
+[README and Docker instructions](https://github.com/fredsevmartins/OpenTrialDesign/blob/v0.5.1/README.md) ·
+[Scientific evidence and limitations](https://github.com/fredsevmartins/OpenTrialDesign/blob/v0.5.1/audit/PUBLICATION.md)

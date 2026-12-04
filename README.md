@@ -2,25 +2,25 @@
 
 OpenTrialDesign is an R Shiny workspace for exploratory pharmaceutical trial
 design, sample-size planning, and simulation of operating characteristics.
-Version **0.5.0** adds a responsive workspace with grouped sidebar navigation,
+Version **0.5.1** adds a responsive workspace with grouped sidebar navigation,
 a simulation status header, expandable scientific assumptions, and results
 that distinguish the current controls from the inputs used for a calculation.
 The browser, R package, and command-line runner use the same statistical engine.
 
 [Get started](#get-started) · [Modules](#modules) · [Methods](#methods) ·
 [Scientific evidence](#scientific-evidence-and-limitations) ·
-[Release v0.5.0](https://github.com/fredsevmartins/OpenTrialDesign/releases/tag/v0.5.0)
+[Release v0.5.1](https://github.com/fredsevmartins/OpenTrialDesign/releases/tag/v0.5.1)
 
-![OpenTrialDesign dashboard with design metrics, power curve, and quick actions for a synthetic trial.](docs/assets/dashboard-v0.5.0.png)
+![OpenTrialDesign dashboard with design metrics, power curve, and quick actions for a synthetic trial.](man/figures/dashboard-v0.5.1.png)
 
-![Sample size and power workspace with study parameters and calculated results for a synthetic normal-mean design.](docs/assets/sample-size-v0.5.0.png)
+![Sample size and power workspace with study parameters and calculated results for a synthetic normal-mean design.](man/figures/sample-size-v0.5.1.png)
 
 ## Get started
 
 Install Docker and Docker Compose v2, then build and start the tagged source.
 
 ```sh
-git clone --branch v0.5.0 https://github.com/fredsevmartins/OpenTrialDesign.git
+git clone --branch v0.5.1 https://github.com/fredsevmartins/OpenTrialDesign.git
 cd OpenTrialDesign
 docker compose up --build -d
 docker compose ps
@@ -36,7 +36,7 @@ For a native installation, use R 4.5 or later and Pandoc. From the repository
 root, run `Rscript scripts/install-product.R` followed by
 `Rscript scripts/start-product.R`. The installer restores locked dependencies
 into an isolated library. PDF reporting also requires LaTeX.
-[Installation and operations](deployment/README.md) · [User guide](vignettes/user-guide.Rmd)
+[Installation and operations](https://github.com/fredsevmartins/OpenTrialDesign/blob/v0.5.1/deployment/README.md) · [User guide](https://github.com/fredsevmartins/OpenTrialDesign/blob/v0.5.1/vignettes/user-guide.Rmd)
 
 ## Modules
 
@@ -80,7 +80,7 @@ export_bundle(result, "design.zip", include_report = FALSE)
 
 Project JSON records resolved inputs and the originating software version.
 Export bundles include results, methodology, provenance, and file integrity
-checks. [Method specifications](docs/METHOD-EXTENSIONS.md) · [Batch execution](deployment/README.md#run-a-saved-design-from-the-command-line)
+checks. [Method specifications](https://github.com/fredsevmartins/OpenTrialDesign/blob/v0.5.1/docs/METHOD-EXTENSIONS.md) · [Batch execution](https://github.com/fredsevmartins/OpenTrialDesign/blob/v0.5.1/deployment/README.md#run-a-saved-design-from-the-command-line)
 
 ## Scientific evidence and limitations
 
@@ -111,7 +111,7 @@ support confirmatory inference, independently verify it against the protocol.
 The evidence covers the tested models and confers no regulatory approval,
 clinical qualification, or scientific certification.
 
-- [Original scientific review](audit/scientific-review/01_EXECUTIVE_SUMMARY.md) and [evidence index](audit/PUBLICATION.md)
-- [Numerical revalidation matrix](audit/scientific-remediation/05_NUMERICAL_REVALIDATION_MATRIX.csv) and [binary calibration study](audit/scientific-remediation/06_BINARY_CALIBRATION_STUDY.md)
-- [Regression results](audit/scientific-remediation/09_REGRESSION_TEST_RESULTS.md) and [remaining limitations](audit/scientific-remediation/10_RESIDUAL_SCIENTIFIC_LIMITATIONS.md)
+- [Original scientific review](https://github.com/fredsevmartins/OpenTrialDesign/blob/v0.5.1/audit/scientific-review/01_EXECUTIVE_SUMMARY.md) and [evidence index](https://github.com/fredsevmartins/OpenTrialDesign/blob/v0.5.1/audit/PUBLICATION.md)
+- [Numerical revalidation matrix](https://github.com/fredsevmartins/OpenTrialDesign/blob/v0.5.1/audit/scientific-remediation/05_NUMERICAL_REVALIDATION_MATRIX.csv) and [binary calibration study](https://github.com/fredsevmartins/OpenTrialDesign/blob/v0.5.1/audit/scientific-remediation/06_BINARY_CALIBRATION_STUDY.md)
+- [Regression results](https://github.com/fredsevmartins/OpenTrialDesign/blob/v0.5.1/audit/scientific-remediation/09_REGRESSION_TEST_RESULTS.md) and [remaining limitations](https://github.com/fredsevmartins/OpenTrialDesign/blob/v0.5.1/audit/scientific-remediation/10_RESIDUAL_SCIENTIFIC_LIMITATIONS.md)
 - [Changes by release](NEWS.md), [citation](CITATION.cff), and [license](LICENSE)

@@ -69,7 +69,7 @@ execution_build <- local({
     if (is.null(fingerprint)) {
       paths <- c("R/OpenTrialDesign.rdb", "R/OpenTrialDesign.rdx", "shiny/app.R", "report.Rmd")
       files <- file.path(system.file(package = "OpenTrialDesign"), paths)
-      fingerprint <<- setNames(unname(tools::md5sum(files)), paths)
+      fingerprint <<- stats::setNames(unname(tools::md5sum(files)), paths)
     }
     fingerprint
   }

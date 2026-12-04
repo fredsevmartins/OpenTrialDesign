@@ -8,7 +8,7 @@ load_shiny_workspace <- function() {
 
 test_that("the redesigned Shiny UI initializes with one instance of each shared control", {
   workspace <- load_shiny_workspace()
-  markup <- htmltools::renderTags(workspace$ui)$html
+  markup <- as.character(workspace$ui)
   for (id in c("workspace", "endpoint", "effect", "calculate", "nsim", "report_source",
     "cancel", "fixed", "scientific_review")) {
     matches <- gregexpr(paste0('id="', id, '"'), markup, fixed = TRUE)[[1]]

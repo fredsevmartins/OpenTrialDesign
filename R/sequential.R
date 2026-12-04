@@ -23,7 +23,7 @@ sequential_design <- function(engine = c("gsDesign", "rpact"),
   need(engine); scalar(alpha, "alpha", 0, 0.5); scalar(power, "power", alpha, 1)
   if (!is.numeric(information) || length(information) < 2 ||
       any(!is.finite(information)) || any(diff(c(0, information)) <= 0) ||
-      tail(information, 1) != 1) fail("information must increase strictly from above zero to one")
+      utils::tail(information, 1) != 1) fail("information must increase strictly from above zero to one")
   spec <- list(engine = engine, information = information, alpha = alpha,
     power = power, spending = spending, futility = futility,
     hypothesis = "one-sided positive canonical effect; upper efficacy boundary")
@@ -42,7 +42,7 @@ sequential_design <- function(engine = c("gsDesign", "rpact"),
       typeBetaSpending = if (futility == "none") "none" else "bsHSD",
       gammaB = if (futility == "none") NA_real_ else -2,
       bindingFutility = if (futility == "none") NA else futility == "binding")
-    lower <- if (futility == "none") rep(-Inf, length(information)) else c(native$futilityBounds, tail(native$criticalValues, 1))
+    lower <- if (futility == "none") rep(-Inf, length(information)) else c(native$futilityBounds, utils::tail(native$criticalValues, 1))
     bounds <- data.frame(information = information, efficacy = native$criticalValues, futility = lower)
   }
   result("group sequential design", list(native = native, boundaries = bounds),

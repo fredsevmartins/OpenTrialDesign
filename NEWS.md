@@ -1,5 +1,7 @@
-# OpenTrialDesign 0.5.0
+# OpenTrialDesign 0.5.1
 
+* Fixed an undeclared package reference in the Shiny initialization test and
+  qualified standard-library calls identified by static package checks.
 * Modernized all 14 Shiny modules with grouped sidebar navigation, responsive
   workspaces, accessible status and empty states, collapsible scientific
   assumptions, and expandable technical details.
