@@ -1,0 +1,15 @@
+{
+  "scenario-bundle.zip": "3cffaec6a39098038f401dbc1d97de1e128610704ed8e0d0841da4b6c3a68669",
+  "browser-project.json": "ddcc2c41aac530b3f71d1f77e37063e6945a9384041e07562e15a4307b56e59a",
+  "browser-replayed.csv": "5b87455973c4c6faee0815333e2096071be0217f5a5436b25439bb060f4cd644",
+  "browser-report.html": "14acca92a3eb43d4ff6ae9c06f6eb82d8f2646167490615dc9bd4b9e7d938cef",
+  "browser-report.pdf": "fb5afb337216ca66ea7b00060664a6dcc7d94139e6f655742da1b8bef789a9fe",
+  "browser-user-guide.html": "e0d177557cd2a7ff075da7ccd87c4fa5e7a053074cd0168243bd5b176ab4de1e",
+  "scenario_manifest_verified_members": 12,
+  "replayed_metrics": {
+    "n_per_arm": "64",
+    "n_total": "128",
+    "unrounded_n_per_arm": "63.7656101707772",
+    "achieved_power": "0.801459557922285"
+  }
+}

@@ -1,0 +1,41 @@
+
+        FAIL NOT EXECUTED         PASS 
+           2            2           73 
+R version 4.5.0 (2025-04-11)
+Platform: aarch64-unknown-linux-gnu
+Running under: Ubuntu 24.04.2 LTS
+
+Matrix products: default
+BLAS:   /usr/lib/aarch64-linux-gnu/openblas-pthread/libblas.so.3 
+LAPACK: /usr/lib/aarch64-linux-gnu/openblas-pthread/libopenblasp-r0.3.26.so;  LAPACK version 3.12.0
+
+locale:
+ [1] LC_CTYPE=en_US.UTF-8       LC_NUMERIC=C              
+ [3] LC_TIME=en_US.UTF-8        LC_COLLATE=en_US.UTF-8    
+ [5] LC_MONETARY=en_US.UTF-8    LC_MESSAGES=en_US.UTF-8   
+ [7] LC_PAPER=en_US.UTF-8       LC_NAME=C                 
+ [9] LC_ADDRESS=C               LC_TELEPHONE=C            
+[11] LC_MEASUREMENT=en_US.UTF-8 LC_IDENTIFICATION=C       
+
+time zone: Etc/UTC
+tzcode source: system (glibc)
+
+attached base packages:
+[1] stats     graphics  grDevices utils     datasets  methods   base     
+
+other attached packages:
+[1] OpenTrialDesign_0.4.1
+
+loaded via a namespace (and not attached):
+ [1] Matrix_1.7-3      jsonlite_1.9.1    gtable_0.3.6      dplyr_1.2.1      
+ [5] compiler_4.5.0    tidyselect_1.2.1  Rcpp_1.0.14       xml2_1.3.8       
+ [9] simsurv_1.0.1     PowerTOST_1.5-7   tidyr_1.3.2       splines_4.5.0    
+[13] scales_1.3.0      fastmap_1.2.0     lattice_0.22-7    ggplot2_3.5.1    
+[17] R6_2.6.1          generics_0.1.4    knitr_1.50        tibble_3.2.1     
+[21] r2rtf_1.3.1       munsell_0.5.1     rpact_4.4.0       pillar_1.10.1    
+[25] rlang_1.3.0       xfun_0.62         fs_1.6.5          cli_3.6.4        
+[29] withr_3.0.2       magrittr_2.0.3    digest_0.6.37     grid_4.5.0       
+[33] cubature_2.1.4-1  mvtnorm_1.4-2     xtable_1.8-4      gsDesign_3.11.0  
+[37] rappdirs_0.3.3    lifecycle_1.0.5   vctrs_0.7.3       evaluate_1.0.3   
+[41] glue_1.8.0        survival_3.8-3    gt_1.4.0          colorspace_2.1-1 
+[45] purrr_1.0.4       tools_4.5.0       pkgconfig_2.0.3   htmltools_0.5.8.1

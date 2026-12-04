@@ -1,0 +1,105 @@
+{
+  "checks": [
+    {
+      "probe": "42 layout checks",
+      "status": "FAIL",
+      "evidence": "[{'module': 'Dashboard', 'zoom_equivalent': 1.25, 'width': 1152, 'actual': 1298, 'duplicateInputs': [], 'wrapping': 'nowrap', 'nulls': 0}]"
+    },
+    {
+      "probe": "Dashboard",
+      "status": "PASS",
+      "evidence": "Participants per arm\n64\nLive estimate\nTotal sample size\nN = 128\n64 per arm \u00b7 live estimate\nTarget power\n80%\nLive target\nAchieved power\n80.15%\nAt the live enrollment estimate"
+    },
+    {
+      "probe": "Fixed sample",
+      "status": "PASS",
+      "evidence": [
+        "128",
+        "64",
+        "80.15%",
+        "80%"
+      ]
+    },
+    {
+      "probe": "Sequential",
+      "status": "PASS",
+      "evidence": "Sequential boundaries\n\ngsDesign\n\nCalculated\nFrozen analysis result.\n\nOF alpha spending\n\nAnalyses including final\n2\nOne-sided efficacy alpha\n2.5%\nAnalysis\tInformation Fraction\tEfficacy Z\tFutility Z\tCumulative Alpha\n1\t50%\t2.962588\t\u2014\t0.1525%\n2\t100%\t1.968596\t\u2014\t2.5000%\n\nStop for efficacy when the test statistic reaches the upper boundary. No interim futility boundary is configured.\n\nRecalibrated integer enrollment\n\nrpact\n\nCalculated\nFrozen analysis result.\n\nnative t-approximation planning with same-engine spending recalibration\n\nTotal enrollment\n130\nPer arm\n65\nAchieved power\n80.6%"
+    },
+    {
+      "probe": "Adaptive",
+      "status": "PASS",
+      "evidence": "Adaptive simulation\n\nrpact\n\nCalculated\nFrozen analysis result.\n\nnative inverse-normal combination test with conditional-power resizing\n\nStage one enrollment\t80\nInitially planned total\t160\nStage two enrollment bounds\t40 to 240\nConditional power target\t80%\nScenario\tEffect\tNsim\tRejections\tEstimate\tMcse\tLower\tUpper\tExpected n\tExpected n Mcse\tExpected n"
+    },
+    {
+      "probe": "Survival",
+      "status": "PASS",
+      "evidence": "Survival study plan\n\nrpact\n\nCalculated\nFrozen analysis result.\n\nSchoenfeld exponential proportional hazards planning\n\nRequired events\t246.79\nEstimated total enrollment\t394.28\nStudy duration (study units)\t30\nSurvival simulation\n\nsimsurv \u00b7 survival\n\nCalculated\nFrozen analysis result.\n\none-sided logrank empirical power\n\nMetric\tValue\nrejections\t15\nnsim\t30\nestimate\t0.5\nmcse\t0.0912870929175277\nconf_level\t0.95\nlower\t0.312970285868027\nupper\t0.687029714131973\ntarget_attainment\tNA\nmean_events\t81\nmean_calendar_end\t30\nmean_interval_method\tapproximate t-bas"
+    },
+    {
+      "probe": "Non-PH",
+      "status": "PASS",
+      "evidence": "Non-proportional hazards simulation\n\nrpact\n\nCalculated\nFrozen analysis result.\n\nnative piecewise-exponential generation and one-sided logrank analysis\n\nScenario\tNsim\tSeed\tRejections\tEstimate\tMcse\tLower\tUpper\tMean Analysis Time\tTime Mcse\tTime Lower\tTime Upper\tMean Enrolled\tEnrolled Mcse\tEnrolled Lower\tEnrolled Upper\tTarget Attainment\tTarget Mcse\tTarget Lower\tTarget Upper\nequal-curve null\t30\t2026\t1\t0.0333333333333333\t0.0327730693416725\t0.0008435709"
+    },
+    {
+      "probe": "Margins",
+      "status": "PASS",
+      "evidence": "Normal margin design\n\nrpact\n\nCalculated\nFrozen analysis result.\n\nnative rpact fixed t-approximation with realized allocation\n\nTreatment enrollment\n264\nControl enrollment\n132\nTotal enrollment\n396\nAchieved power\n80.16%\nMetric\tValue\nn_control\t132\nn_treatment\t264\nn_total\t396\nallocation_ratio_realized\t2\nrejection_probability\t0.801619314198218\nachieved_power\t0.801619314198218\nevaluated_scenario\talternative"
+    },
+    {
+      "probe": "Monte Carlo states",
+      "status": "PASS",
+      "evidence": {
+        "boxes": [
+          {
+            "x": 744.5625,
+            "y": 11.5,
+            "width": 253.4375,
+            "height": 36
+          },
+          {
+            "x": 744.5625,
+            "y": 11.5,
+            "width": 253.4375,
+            "height": 36
+          },
+          {
+            "x": 744.5625,
+            "y": 11.5,
+            "width": 253.4375,
+            "height": 36
+          }
+        ],
+        "failed": "failed nsim must be finite and strictly between 1 and 2147483647"
+      }
+    },
+    {
+      "probe": "Scenario",
+      "status": "PASS",
+      "evidence": "scenario\tworkflow\tengine\tmethod\tseed\tmetric\tvalue\nS001\tfixed_sample_size\tstats\tTwo-sample t test power calculation\tNA\tn_per_arm\t176\nS001\tfixed_sample_size\tstats\tTwo-sample t test power calculation\tNA\tn_total\t352\nS001\tfixed_sample_size\tstats\tTwo-sample t test power calculation\tNA\tunrounded_n_per_arm\t175.384669431974\nS001\tfixed_sample_size\tstats\tTwo-"
+    },
+    {
+      "probe": "Replay and reporting",
+      "status": "PASS",
+      "evidence": "JSON replay, CSV, HTML and PDF generated"
+    },
+    {
+      "probe": "Examples and guide",
+      "status": "PASS",
+      "evidence": "Catalog selection, executed example and installed guide download"
+    },
+    {
+      "probe": "Fisher review content probe",
+      "status": "PASS",
+      "evidence": "Contradictory method wording observed"
+    },
+    {
+      "probe": "Blank field input probe",
+      "status": "PASS",
+      "evidence": {
+        "input": "",
+        "result": "Outdated\nInputs have changed. Calculate design to refresh these frozen results.\nCalculation could not be completed\n\neffect must be finite numeric data\n\nTotal required sample size\n52\nRequired participants per arm\n26\nAchieved power\n80.75%\nTarget power\n80%\nInterpretation\n\nWith 26 participants per arm, the two-sided test has 80.75% analytical power to detect the assumed mean difference of 0.8 at \u03b1 = 0.05.\n\nPower at configured enrollment\n\neffect must be finite numeric data"
+      }
+    }
+  ],
+  "page_errors": []
+}

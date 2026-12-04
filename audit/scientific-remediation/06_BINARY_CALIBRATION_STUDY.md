@@ -1,0 +1,9 @@
+# Binary calibration
+
+The 5.69% rejection probability is intrinsic to the existing uncorrected score test. At n=50 per arm and a 0.50 common risk, exact enumeration of all possible independent binomial arm counts gives 0.0568890803 at nominal alpha 0.05. Every table’s independently computed two-sided score and Fisher p-value agreed with the respective R routine within 1e-10. This rules out a discrepancy between the implemented and defined tests for the audited case.
+
+Exact enumeration covered 13 equal-arm sizes from 2 to 300, 19 common risks from 0.001 to 0.999 and five nominal alpha values from 0.001 to 0.10 for the two existing tests. The 2,470 null checks show that error can be conservative or anti-conservative for score. Conditional Fisher did not exceed nominal alpha in this grid. Its power can be lower at the same n. The study is a grid, not a simultaneous bound on score size over all nuisance values. [Null grid](validation/binary-null.csv)
+
+For treatment and control risks of 0.45 and 0.30, the existing planner gave 163 per arm and 80.16% analytical power. Enumeration at that n gave 80.06% score power and 76.83% Fisher power. In the 2–300 search, Fisher first reached 80% at 174 per arm. In the 0.12 versus 0.01 case, at the planner's 78 per arm, score and Fisher yielded 87.44% and 76.06%. These retrospective comparisons do not constitute a new sample-size procedure. [Power comparisons](validation/binary-power.csv) · [Script](validation/binary-calibration.R)
+
+The app keeps the existing methods. Guidance and reports distinguish asymptotic planning from the selected simulation test and require independent finite-sample review for protocol use. Fisher is not treated as a universal substitute. The two unchanged score calibration failures in the original matrix remain scientifically informative.

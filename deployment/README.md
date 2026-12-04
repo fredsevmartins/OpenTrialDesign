@@ -25,7 +25,7 @@ using BuildKit's `extra_ca` secret:
 
 ```sh
 docker build --secret id=extra_ca,src=/path/to/trusted-ca-bundle.pem \
-  -t opentrialdesign:0.4.1 .
+  -t opentrialdesign:0.5.0 .
 ```
 
 For a VFS Docker host, allow space for full copies of image layers and container
@@ -57,19 +57,18 @@ for installation and startup.
 
 ## Install a versioned source package
 
-The [0.4.1 release directory](../dist/v0.4.1) contains the source archive,
-generated documentation, evidence archive, and dependency lockfile. With all
-listed files present in one directory, verify them before installing:
+Download the source archive, dependency lockfile, and checksums from the
+[0.5.0 release](https://github.com/fredsevmartins/OpenTrialDesign/releases/tag/v0.5.0).
+With the listed files in one directory, verify them before installing:
 
 ```sh
 sha256sum -c SHA256SUMS
-R CMD INSTALL OpenTrialDesign_0.4.1.tar.gz
+R CMD INSTALL OpenTrialDesign_0.5.0.tar.gz
 ```
 
 Source installation requires the package dependencies to be available in R.
-Use the native installer from the corresponding source revision for a locked
-dependency restore. The 0.4.1 release was verified locally on Linux and
-includes no prebuilt container image. Build it from source for Docker use.
+Use the native installer from the tagged revision for a locked dependency
+restore. To use Docker, build from the tagged source as described above.
 
 ## Run a saved design from the command line
 

@@ -1,7 +1,7 @@
 project_arguments <- function(workflow) {
   fixed <- c("endpoint", "effect", "sd", "p_control", "alpha", "power", "alternative")
   switch(workflow,
-    example = c("id", "nsim", "seed"),
+    example = c("id", "nsim", "seed", "enrollment_rule"),
     fixed_sample_size = fixed,
     fixed_power = c(fixed, "n_per_arm"),
     fixed_simulation = c(fixed, "n_per_arm", "nsim", "seed", "null", "binary_test"),
@@ -68,7 +68,7 @@ trial_project <- function(workflow = "fixed_sample_size", parameters = list(),
     fail("parameters must be a uniquely named list")
   unknown <- setdiff(names(parameters), project_arguments(workflow))
   if (length(unknown)) fail(paste("unknown project parameters:", paste(unknown, collapse = ", ")))
-  chars <- c("id", "endpoint", "alternative", "engine", "spending", "futility", "binary_test", "hypothesis")
+  chars <- c("id", "endpoint", "alternative", "engine", "spending", "futility", "binary_test", "hypothesis", "enrollment_rule")
   logicals <- "null"
   for (key in names(parameters)) {
     value <- parameters[[key]]
@@ -84,6 +84,12 @@ trial_project <- function(workflow = "fixed_sample_size", parameters = list(),
   }
   frozen <- project_defaults(workflow)
   for (key in names(parameters)) frozen[key] <- parameters[key]
+  if (workflow == "example" && frozen$id %in% c("TD-020", "TD-021") && is.null(frozen$enrollment_rule)) {
+    frozen$enrollment_rule <- "balanced_integer"
+  }
+  if (!is.null(frozen$enrollment_rule)) {
+    frozen$enrollment_rule <- match.arg(frozen$enrollment_rule, c("balanced_integer", "legacy_continuous"))
+  }
   structure(list(format = "OpenTrialDesign-project", schema_version = 1L,
     created_with = as.character(utils::packageVersion("OpenTrialDesign")),
     title = title, workflow = workflow, parameters = frozen), class = "otd_project")
@@ -119,8 +125,16 @@ execute_project <- function(project) {
     x <- do.call(fn, args)
   }
   x$project <- project
+  x$provenance$project_fingerprint <- project_fingerprint(project)
   x
 }
+project_fingerprint <- function(project) {
+  path <- tempfile()
+  on.exit(unlink(path))
+  write_project(project, path)
+  unname(tools::md5sum(path))
+}
+
 #' Save a portable JSON project
 #' @param project An otd_project.
 #' @param file Destination JSON path.
@@ -146,6 +160,12 @@ read_project <- function(file) {
   if (!is.list(x) || !setequal(names(x), fields) || anyDuplicated(names(x)) ||
       !identical(x$format, "OpenTrialDesign-project") ||
       !identical(x$schema_version, 1L)) fail("unsupported project schema")
+  # Historical JSON did not record the adaptive rule. Preserve its behavior.
+  if (is.list(x$parameters) && is.null(x$parameters$enrollment_rule) &&
+      (identical(x$workflow, "adaptive_simulation") ||
+        (identical(x$workflow, "example") && isTRUE(x$parameters$id %in% c("TD-020", "TD-021"))))) {
+    x$parameters$enrollment_rule <- "legacy_continuous"
+  }
   project <- trial_project(x$workflow, x$parameters, x$title)
   project$created_with <- x$created_with
   check_project(project)
@@ -163,7 +183,9 @@ result_table <- function(x) {
   scalars <- x$data[vapply(x$data, function(v) is.atomic(v) && length(v) == 1, logical(1))]
   if (!length(scalars) && !is.null(x$data$native)) return(as.data.frame(x$data$native))
   if (!length(scalars)) fail("result contains no exportable table")
-  data.frame(metric = names(scalars), value = vapply(scalars, as.character, character(1)),
+  data.frame(metric = names(scalars), value = vapply(scalars, function(z) {
+    if (is.double(z) && is.finite(z)) sprintf("%.17g", z) else as.character(z)
+  }, character(1)),
     row.names = NULL)
 }
 #' Export a reproducibility bundle with results and provenance
@@ -179,6 +201,12 @@ export_bundle <- function(x, file, include_report = TRUE) {
   scratch <- tempfile("otd-bundle-"); dir.create(scratch)
   on.exit(unlink(scratch, recursive = TRUE), add = TRUE)
   utils::write.csv(result_table(x), file.path(scratch, "results.csv"), row.names = FALSE)
+  if (identical(x$kind, "sequential mean sample size")) {
+    utils::write.csv(x$data$boundaries, file.path(scratch, "boundaries.csv"), row.names = FALSE)
+    utils::write.csv(data.frame(n_per_arm = x$data$n_per_arm, n_total = x$data$n_total,
+      achieved_power = sprintf("%.17g", x$data$achieved_power)),
+      file.path(scratch, "enrollment-summary.csv"), row.names = FALSE)
+  }
   saveRDS(x, file.path(scratch, "result.rds"))
   writeLines(capture.output(print(x)), file.path(scratch, "summary.txt"))
   writeLines(capture.output(dput(x$specification)), file.path(scratch, "assumptions.txt"))

@@ -15,7 +15,8 @@ adaptive_simulation(
   alpha = 0.025,
   power = 0.8,
   nsim = 1000,
-  seed = 1
+  seed = 1,
+  enrollment_rule = c("balanced_integer", "legacy_continuous")
 )
 }
 \arguments{
@@ -40,13 +41,15 @@ adaptive_simulation(
 \item{nsim}{Replications per scenario.}
 
 \item{seed}{Integer seed.}
+
+\item{enrollment_rule}{Balanced integer stage-two enrollment or legacy continuous replay.}
 }
 \value{
 An otd_result with native simulation, null/alternative MC uncertainty.
 }
 \description{
 Uses rpact's inverse-normal design and its native conditional-power sample
-size recalculation. Combination weights remain the prespecified information
+size recalculation in balanced blocks before stage-two analysis. Combination weights remain the prespecified information
 weights even when stage-two enrollment changes. Independent normally
 distributed stage data, equal allocation and the engine normal approximation
 are assumed. This is a one-sided superiority procedure with no futility

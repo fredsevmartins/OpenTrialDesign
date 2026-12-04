@@ -1,0 +1,4 @@
+Independent null cells: 2470 ; exhaustive stats parity at n=50; score fixture: 0.05688908033678638 
+  method type_I_error
+1 fisher   0.08715145
+2  score   0.12500000

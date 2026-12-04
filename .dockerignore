@@ -14,3 +14,5 @@ docs/site
 renv/
 release/
 dist/
+
+audit/

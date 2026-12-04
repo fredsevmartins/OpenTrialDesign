@@ -15,12 +15,13 @@ against the specific study protocol and applicable requirements.
 | Operations | Document installation, runtime diagnostics, health checks, and command-line execution. |
 | Verification | Record the tested revision, platforms, methods, and outcomes for package, browser, scientific, and distribution checks. |
 
-The versioned example catalog documents the assumptions for 30 synthetic
-designs. See the [catalog](../inst/examples/catalog.csv),
+The versioned example catalog documents 30 synthetic designs. Stabilization
+checks also execute four extension fixtures. See the [catalog](../inst/examples/catalog.csv),
 [method specifications](METHOD-EXTENSIONS.md), and
 [validation matrix](VALIDATION-MATRIX.md).
 
 Deployment and release verification have separate records. The
 [operations guide](../deployment/README.md) describes installation and hosting.
-The [0.4.1 verification record](../dist/v0.4.1/verification.json) records the
-checks run for that release.
+The [0.5.0 scientific remediation record](../audit/scientific-remediation/09_REGRESSION_TEST_RESULTS.md)
+documents the numerical, package, browser, and Docker checks and
+[remaining scientific limitations](../audit/scientific-remediation/10_RESIDUAL_SCIENTIFIC_LIMITATIONS.md).

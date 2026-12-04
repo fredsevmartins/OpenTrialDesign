@@ -1,0 +1,6 @@
+{
+  "equality_null_table_retained": true,
+  "irrelevant_null_heatmap_hidden": true,
+  "alternative_effect_plot_visible": true,
+  "independent_target_power_axes_explicit": true
+}

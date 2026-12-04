@@ -1,0 +1,7 @@
+# Remaining limitations
+
+- The uncorrected score test does not universally control finite-sample error at nominal alpha. The two original calibration failures remain. Conditional Fisher can be conservative and has no built-in matching sample-size planner. Sparse, rare-event and high-stakes binary designs require external verification.
+- Canonical sequential boundaries do not establish a clinical calendar, endpoint maturity, or DMC policy. Native survival event budgets are continuous. Event and enrollment counts and their calendar feasibility require explicit protocol verification.
+- The adaptive correction enforces feasible balanced counts under the existing independent normal stage model. Variance drift, non-normality and delayed outcomes are unsupported in the application. Non-PH keeps its original full-denominator nonattainment abort policy and ordinary logrank scope.
+- NI margin justification, full estimands, intercurrent events, longitudinal endpoints and multiple claims are outside the current model. The two original clinical-qualification rows remain **NOT EXECUTED**. The execution probes show the current schema rejects these unsupported requests. [Scope probes](validation/scope-probes.log)
+- Reports and bundles improve traceability but do not enforce environment matching, signed archives or organizational qualification. Per-job memory exhaustion was not intentionally exercised. The example library still represents synthetic demonstrations.

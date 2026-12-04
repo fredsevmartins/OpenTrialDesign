@@ -8,11 +8,13 @@
 #' @param id Example ID TD-001 through TD-030.
 #' @param nsim Simulation replications (where applicable).
 #' @param seed Integer simulation seed.
+#' @inheritParams adaptive_simulation
 #' @return An otd_result.
 #' @export
 #' @examples
 #' run_example("TD-001")
-run_example <- function(id, nsim = 1000, seed = 2026) {
+run_example <- function(id, nsim = 1000, seed = 2026, enrollment_rule = c("balanced_integer", "legacy_continuous")) {
+  enrollment_rule <- match.arg(enrollment_rule)
   if (!is.character(id) || length(id) != 1 || is.na(id)) fail("id must be one TD identifier")
   integer_count(nsim, "nsim", 2); integer_count(seed, "seed", 0)
   switch(id,
@@ -35,8 +37,8 @@ run_example <- function(id, nsim = 1000, seed = 2026) {
     "TD-017" = sequential_power(sequential_design(), theta = 0),
     "TD-018" = simulate_sequential(sequential_design(), nsim = nsim, seed = seed),
     "TD-019" = simulate_sequential(sequential_design(), theta = sequential_design()$data$native$delta, nsim = nsim, seed = seed),
-    "TD-020" = adaptive_simulation(nsim = nsim, seed = seed),
-    "TD-021" = adaptive_simulation(max_stage2 = 120, nsim = nsim, seed = seed),
+    "TD-020" = adaptive_simulation(nsim = nsim, seed = seed, enrollment_rule = enrollment_rule),
+    "TD-021" = adaptive_simulation(max_stage2 = 120, nsim = nsim, seed = seed, enrollment_rule = enrollment_rule),
     "TD-022" = survival_design(),
     "TD-023" = survival_design(dropout = 0.1),
     "TD-024" = survival_design(followup = 24),

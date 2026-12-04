@@ -1,0 +1,19 @@
+Live specification; calculated results keep their own frozen settings
+Workflow	fixed_simulation
+Review	Specification review only; engine checks occur on execution
+Validation	No independent scientific or protocol-specific validation is claimed
+Allocation	1:1 control:treatment
+Estimand	Treatment minus control risk difference
+Hypothesis	H0: effect = 0; H1: effect != 0
+Alpha	0.05 total, two-sided
+Effect	0.15
+Nuisance	Control risk 0.3 ; treatment risk 0.45
+Stopping	One final analysis; no interim stopping
+Assumptions	Independent Bernoulli observations; asymptotic score approximation without continuity correction; sparse counts may be poorly calibrated
+Expected cell counts	Minimum expected successes/failures per arm: 19.2 ; this count diagnostic does not establish calibration
+Binary analysis	Explicit conditional Fisher exact test; sample size planning remains asymptotic
+Target power	0.8
+Enrollment	64 per arm
+Scenario	Equality null
+Monte Carlo	30 replications per scenario; marginal exact binomial 95% intervals and MCSE
+Seed	2026

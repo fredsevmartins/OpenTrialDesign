@@ -1,0 +1,6 @@
+{
+  "header": "Audit imported effect .8",
+  "working_design": "Endpoint\tNormal mean\nTreatment minus control effect\t0.5\nCommon standard deviation\t1\nHypothesis\ttwo-sided\nDesign\tFixed, parallel-group superiority\nAllocation\t1:1\nTotal alpha\t0.05\nTarget power\t80%",
+  "working_size": "N = 128\n64 per arm \u00b7 live estimate",
+  "imported_result_csv": "\"metric\",\"value\"\n\"n_per_arm\",\"26\"\n\"n_total\",\"52\"\n\"unrounded_n_per_arm\",\"25.5245680497976\"\n\"achieved_power\",\"0.807486615147111\"\n"
+}

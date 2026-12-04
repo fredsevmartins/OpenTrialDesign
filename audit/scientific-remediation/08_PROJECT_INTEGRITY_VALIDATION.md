@@ -1,0 +1,7 @@
+# Project integrity validation
+
+The working design remains the active editor context. Opening a JSON file changes only the replay context. To export or report the opened configuration, execute it and select **Imported project** as the result source. Switching imports removes the unrelated replay result and blocks export until the newly selected file has a result. An asynchronous completion for another import cannot populate the selected replay slot. Existing working calculations retain their own frozen inputs.
+
+The original 52-versus-128 fixture was reproduced in the prior audit. The remediated runtime showed N=128 under the Working design header and N=52 in the selected replay export for project A. The generated report carried A’s identity and fingerprint. Opening project B removed A’s export until B was executed. The regression test also changed live design inputs while A remained frozen, then recovered the original working calculation explicitly. [Browser evidence](validation/project-browser.json) · [Shiny tests](../../tests/testthat/test-shiny-workspace.R)
+
+Project JSON remains version 1. Old adaptive JSON without a rule replays the legacy calculation explicitly. Reports and bundles record project and installed execution fingerprints, platform, relevant package versions and RNG information. These identifiers support diagnosis of mismatch. Replay on a different build does not automatically reproduce the historical binary or enforce lockfile equality.

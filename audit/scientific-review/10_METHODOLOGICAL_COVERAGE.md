@@ -1,0 +1,22 @@
+# Methodological coverage and investment priorities
+
+“Available” describes an exposed, inspected function. It does not imply fitness for a protocol. Cost and validation effort are qualitative planning judgments.
+
+| Domain | Available scope | Gap, clinical value and sequencing |
+|---|---|---|
+| Fixed parallel designs | Equal-allocation normal and binary superiority. Unequal allocation for normal superiority, NI and TOST. | First add design-consistent binary NI, sparse-event test options and calibrated sizing. High value, medium/high validation load. |
+| Multiple arms and endpoints | No joint clinical claims engine. | Prioritize prespecified graphical/gatekeeping or closed testing for supported statistics and mixed effects. Family-level calibration prerequisites precede MAMS. High value and burden. |
+| MAMS, seamless Phase II/III and adaptive enrichment | No design or final analysis. | Defer until multiplicity, joint populations/outcomes, treatment selection and independent control of type I error are mature. High complexity. |
+| Dose-response, dose-finding and MCP-Mod | No implemented model. | High-value Phase II differentiator. Start with fixed-dose continuous-endpoint contrasts and model uncertainty, then extend. Phase I escalation needs a separate safety-oriented program. |
+| Sequential and adaptive | One-sided canonical boundaries; integer normal planning; two-stage normal inverse-normal resizing. | First qualify executable integer adaptation and subject-level information. Response-adaptive randomization and population enrichment remain separate, high-burden methods. |
+| Bayesian assurance, predictive probability and probability of technical success | No support. Conditional power uses a fixed future effect. | High strategic value after elicitation and predictive calibration. Start with assurance for a narrow fixed design. Bayesian adaptive rules and prior-data conflict checks add validation burden. |
+| External controls and borrowing | No support. | Valuable for selected rare diseases. Defer pending target trial specification, exchangeability, robust borrowing and sensitivity to confounding. |
+| Repeated measures and longitudinal endpoints | No ANCOVA, mixed-model repeated measures or covariate adjustment. | High protocol relevance. Start with baseline-adjusted ANCOVA and estimator-aligned power, then MMRM and longitudinal missingness. |
+| Ordinal, count and recurrent events | No direct support. | Useful in neurology, immunology, pulmonary and cardiovascular trials. Stage count/overdispersion first. Ordinal, recurrent and zero-inflated models require separate estimands and validation. |
+| Cluster randomized and crossover | No direct support. | Design-specific correlation and period/carryover assumptions. Defer general coverage until targeted users and reference benchmarks justify it. |
+| PH and non-PH survival | Exponential PH planning and independent censoring simulation. Piecewise one-sided logrank simulations with target attainment required. | Add capped event feasibility, recruitment variation, stratification, and censoring sensitivity first. For non-PH, prioritize RMST and a prespecified weighted logrank/MaxCombo option with joint null checks. Competing risks require estimand-specific methods. |
+| Estimand-oriented simulation | Contrast labels and basic independent survival dropout. | Foundational high-value gap. Capture population, endpoint timing, intercurrent-event strategies, treatment regimen and summary measure. Represent missingness, rescue, crossover and dropout sensitivity in estimand-aligned simulation. |
+| Recruitment uncertainty, cost and duration optimization | Deterministic accrual duration and limited event/calendar summaries. | Model site openings and stochastic recruitment before optimizing cost or completion. Sensitivity to shared operational assumptions matters more than a single optimum. |
+| Model-informed and PK/PD-informed trial simulation | No integration. | Potential differentiation after estimator/estimand contracts, external model provenance and validated handoff. Full model-informed qualification is high effort and indication specific. |
+
+The initial five method investments are calibrated binary sizing and NI, estimand-aligned ANCOVA/missingness, robust non-PH survival, multiplicity, and MCP-Mod. Assurance is a strong subsequent candidate when effect and nuisance distributions can be justified.

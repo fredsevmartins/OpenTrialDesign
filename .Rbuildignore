@@ -13,3 +13,5 @@
 ^\.dockerignore$
 ^release$
 ^dist$
+
+^audit$

@@ -1,26 +1,23 @@
-OpenTrialDesign 0.4.0 adds visible sparse-binary diagnostics and explicit Fisher
-simulation; independent normal unequal-allocation superiority/noninferiority;
-exact parallel TOST equivalence through PowerTOST; and native rpact piecewise
-non-PH survival simulation with full-denominator event-target safeguards.
+## OpenTrialDesign 0.5.0
 
-Mean effects/margins use treatment minus control. NI tests the loss margin;
-TOST requires both one-sided component rejections at alpha (global IUT level
-alpha, not 2*alpha). Margins require clinical justification. Lower-direction
-normal sizing explicitly reverses both outcome and null margin for the native
-engine and preserves the original reported estimand.
+This release modernizes the R Shiny interface across all 14 modules. It adds
+responsive sidebar navigation, scientific assumptions and technical details
+panels, engine-backed planning views, and explicit status for frozen results.
+It also corrects balanced integer adaptive enrollment and working versus
+imported project integrity, including replay and export.
 
-Fisher simulation never makes the approximate binary sample-size calculation
-exact. Piecewise survival evaluates a logrank decision, not a constant HR or
-uniform benefit under crossing hazards. Unreached event targets abort rather
-than silently omitting trials. See docs/METHOD-EXTENSIONS.md for complete scope.
+### Scientific evidence
 
-This prerelease was authorized for publication without hosted CI after GitHub
-blocked jobs for account billing/spending limits. Source, documentation, locked
-dependencies, full local evidence, verification.json and SHA256 checksums are
-provided. Local Linux validation is the acceptance evidence; Windows, macOS and
-clean-container verification were not performed for 0.4.0. No new prebuilt
-container image is published, and the previous 0.3.0 image is not relabelled.
+- The original numerical suite recorded **73 passes**, **two retained binary
+  calibration failures**, and **two checks outside the implemented model scope**.
+- All **34 scientific examples** executed. The full installed R and browser
+  regression suites passed, and local Docker build and Shiny startup were verified.
+- The uncorrected binary score test can exceed nominal alpha in finite samples.
+  Exact enumeration gives about 5.69% rejection at nominal 5% for 50 participants
+  per arm at common event probability 0.5. Binary sizing remains approximate.
+- OpenTrialDesign supports exploratory pharmaceutical planning. The tested
+  scope establishes no regulatory approval, clinical qualification, or scientific
+  certification.
 
-Independent scientific/user evaluation remains unperformed; computational checks
-do not confer protocol-specific or regulatory qualification. Existing repository
-and package access controls are preserved.
+[README and Docker instructions](https://github.com/fredsevmartins/OpenTrialDesign/blob/v0.5.0/README.md) ·
+[Scientific evidence and limitations](https://github.com/fredsevmartins/OpenTrialDesign/blob/v0.5.0/audit/PUBLICATION.md)

@@ -1,0 +1,380 @@
+[
+  {
+    "module": "Dashboard",
+    "zoom_equivalent": 0.8,
+    "width": 1800,
+    "actual": 1800,
+    "duplicateInputs": [],
+    "wrapping": "nowrap",
+    "nulls": 0
+  },
+  {
+    "module": "Design configuration",
+    "zoom_equivalent": 0.8,
+    "width": 1800,
+    "actual": 1800,
+    "duplicateInputs": [],
+    "wrapping": "nowrap",
+    "nulls": 0
+  },
+  {
+    "module": "Sample size and power",
+    "zoom_equivalent": 0.8,
+    "width": 1800,
+    "actual": 1800,
+    "duplicateInputs": [],
+    "wrapping": "nowrap",
+    "nulls": 0
+  },
+  {
+    "module": "Group sequential designs",
+    "zoom_equivalent": 0.8,
+    "width": 1800,
+    "actual": 1800,
+    "duplicateInputs": [],
+    "wrapping": "nowrap",
+    "nulls": 0
+  },
+  {
+    "module": "Adaptive designs",
+    "zoom_equivalent": 0.8,
+    "width": 1800,
+    "actual": 1800,
+    "duplicateInputs": [],
+    "wrapping": "nowrap",
+    "nulls": 0
+  },
+  {
+    "module": "Survival studies",
+    "zoom_equivalent": 0.8,
+    "width": 1800,
+    "actual": 1800,
+    "duplicateInputs": [],
+    "wrapping": "nowrap",
+    "nulls": 0
+  },
+  {
+    "module": "Non-PH survival",
+    "zoom_equivalent": 0.8,
+    "width": 1800,
+    "actual": 1800,
+    "duplicateInputs": [],
+    "wrapping": "nowrap",
+    "nulls": 0
+  },
+  {
+    "module": "Margins and allocation",
+    "zoom_equivalent": 0.8,
+    "width": 1800,
+    "actual": 1800,
+    "duplicateInputs": [],
+    "wrapping": "nowrap",
+    "nulls": 0
+  },
+  {
+    "module": "Monte Carlo simulation",
+    "zoom_equivalent": 0.8,
+    "width": 1800,
+    "actual": 1800,
+    "duplicateInputs": [],
+    "wrapping": "nowrap",
+    "nulls": 0
+  },
+  {
+    "module": "Scenario comparison",
+    "zoom_equivalent": 0.8,
+    "width": 1800,
+    "actual": 1800,
+    "duplicateInputs": [],
+    "wrapping": "nowrap",
+    "nulls": 0
+  },
+  {
+    "module": "Projects and exports",
+    "zoom_equivalent": 0.8,
+    "width": 1800,
+    "actual": 1800,
+    "duplicateInputs": [],
+    "wrapping": "nowrap",
+    "nulls": 0
+  },
+  {
+    "module": "Scientific reporting",
+    "zoom_equivalent": 0.8,
+    "width": 1800,
+    "actual": 1800,
+    "duplicateInputs": [],
+    "wrapping": "nowrap",
+    "nulls": 0
+  },
+  {
+    "module": "Example library",
+    "zoom_equivalent": 0.8,
+    "width": 1800,
+    "actual": 1800,
+    "duplicateInputs": [],
+    "wrapping": "nowrap",
+    "nulls": 0
+  },
+  {
+    "module": "User guide",
+    "zoom_equivalent": 0.8,
+    "width": 1800,
+    "actual": 1800,
+    "duplicateInputs": [],
+    "wrapping": "nowrap",
+    "nulls": 0
+  },
+  {
+    "module": "Dashboard",
+    "zoom_equivalent": 1,
+    "width": 1440,
+    "actual": 1440,
+    "duplicateInputs": [],
+    "wrapping": "nowrap",
+    "nulls": 0
+  },
+  {
+    "module": "Design configuration",
+    "zoom_equivalent": 1,
+    "width": 1440,
+    "actual": 1440,
+    "duplicateInputs": [],
+    "wrapping": "nowrap",
+    "nulls": 0
+  },
+  {
+    "module": "Sample size and power",
+    "zoom_equivalent": 1,
+    "width": 1440,
+    "actual": 1440,
+    "duplicateInputs": [],
+    "wrapping": "nowrap",
+    "nulls": 0
+  },
+  {
+    "module": "Group sequential designs",
+    "zoom_equivalent": 1,
+    "width": 1440,
+    "actual": 1440,
+    "duplicateInputs": [],
+    "wrapping": "nowrap",
+    "nulls": 0
+  },
+  {
+    "module": "Adaptive designs",
+    "zoom_equivalent": 1,
+    "width": 1440,
+    "actual": 1440,
+    "duplicateInputs": [],
+    "wrapping": "nowrap",
+    "nulls": 0
+  },
+  {
+    "module": "Survival studies",
+    "zoom_equivalent": 1,
+    "width": 1440,
+    "actual": 1440,
+    "duplicateInputs": [],
+    "wrapping": "nowrap",
+    "nulls": 0
+  },
+  {
+    "module": "Non-PH survival",
+    "zoom_equivalent": 1,
+    "width": 1440,
+    "actual": 1440,
+    "duplicateInputs": [],
+    "wrapping": "nowrap",
+    "nulls": 0
+  },
+  {
+    "module": "Margins and allocation",
+    "zoom_equivalent": 1,
+    "width": 1440,
+    "actual": 1440,
+    "duplicateInputs": [],
+    "wrapping": "nowrap",
+    "nulls": 0
+  },
+  {
+    "module": "Monte Carlo simulation",
+    "zoom_equivalent": 1,
+    "width": 1440,
+    "actual": 1440,
+    "duplicateInputs": [],
+    "wrapping": "nowrap",
+    "nulls": 0
+  },
+  {
+    "module": "Scenario comparison",
+    "zoom_equivalent": 1,
+    "width": 1440,
+    "actual": 1440,
+    "duplicateInputs": [],
+    "wrapping": "nowrap",
+    "nulls": 0
+  },
+  {
+    "module": "Projects and exports",
+    "zoom_equivalent": 1,
+    "width": 1440,
+    "actual": 1440,
+    "duplicateInputs": [],
+    "wrapping": "nowrap",
+    "nulls": 0
+  },
+  {
+    "module": "Scientific reporting",
+    "zoom_equivalent": 1,
+    "width": 1440,
+    "actual": 1440,
+    "duplicateInputs": [],
+    "wrapping": "nowrap",
+    "nulls": 0
+  },
+  {
+    "module": "Example library",
+    "zoom_equivalent": 1,
+    "width": 1440,
+    "actual": 1440,
+    "duplicateInputs": [],
+    "wrapping": "nowrap",
+    "nulls": 0
+  },
+  {
+    "module": "User guide",
+    "zoom_equivalent": 1,
+    "width": 1440,
+    "actual": 1440,
+    "duplicateInputs": [],
+    "wrapping": "nowrap",
+    "nulls": 0
+  },
+  {
+    "module": "Dashboard",
+    "zoom_equivalent": 1.25,
+    "width": 1152,
+    "actual": 1298,
+    "duplicateInputs": [],
+    "wrapping": "nowrap",
+    "nulls": 0
+  },
+  {
+    "module": "Design configuration",
+    "zoom_equivalent": 1.25,
+    "width": 1152,
+    "actual": 1152,
+    "duplicateInputs": [],
+    "wrapping": "nowrap",
+    "nulls": 0
+  },
+  {
+    "module": "Sample size and power",
+    "zoom_equivalent": 1.25,
+    "width": 1152,
+    "actual": 1152,
+    "duplicateInputs": [],
+    "wrapping": "nowrap",
+    "nulls": 0
+  },
+  {
+    "module": "Group sequential designs",
+    "zoom_equivalent": 1.25,
+    "width": 1152,
+    "actual": 1152,
+    "duplicateInputs": [],
+    "wrapping": "nowrap",
+    "nulls": 0
+  },
+  {
+    "module": "Adaptive designs",
+    "zoom_equivalent": 1.25,
+    "width": 1152,
+    "actual": 1152,
+    "duplicateInputs": [],
+    "wrapping": "nowrap",
+    "nulls": 0
+  },
+  {
+    "module": "Survival studies",
+    "zoom_equivalent": 1.25,
+    "width": 1152,
+    "actual": 1152,
+    "duplicateInputs": [],
+    "wrapping": "nowrap",
+    "nulls": 0
+  },
+  {
+    "module": "Non-PH survival",
+    "zoom_equivalent": 1.25,
+    "width": 1152,
+    "actual": 1152,
+    "duplicateInputs": [],
+    "wrapping": "nowrap",
+    "nulls": 0
+  },
+  {
+    "module": "Margins and allocation",
+    "zoom_equivalent": 1.25,
+    "width": 1152,
+    "actual": 1152,
+    "duplicateInputs": [],
+    "wrapping": "nowrap",
+    "nulls": 0
+  },
+  {
+    "module": "Monte Carlo simulation",
+    "zoom_equivalent": 1.25,
+    "width": 1152,
+    "actual": 1152,
+    "duplicateInputs": [],
+    "wrapping": "nowrap",
+    "nulls": 0
+  },
+  {
+    "module": "Scenario comparison",
+    "zoom_equivalent": 1.25,
+    "width": 1152,
+    "actual": 1152,
+    "duplicateInputs": [],
+    "wrapping": "nowrap",
+    "nulls": 0
+  },
+  {
+    "module": "Projects and exports",
+    "zoom_equivalent": 1.25,
+    "width": 1152,
+    "actual": 1152,
+    "duplicateInputs": [],
+    "wrapping": "nowrap",
+    "nulls": 0
+  },
+  {
+    "module": "Scientific reporting",
+    "zoom_equivalent": 1.25,
+    "width": 1152,
+    "actual": 1152,
+    "duplicateInputs": [],
+    "wrapping": "nowrap",
+    "nulls": 0
+  },
+  {
+    "module": "Example library",
+    "zoom_equivalent": 1.25,
+    "width": 1152,
+    "actual": 1152,
+    "duplicateInputs": [],
+    "wrapping": "nowrap",
+    "nulls": 0
+  },
+  {
+    "module": "User guide",
+    "zoom_equivalent": 1.25,
+    "width": 1152,
+    "actual": 1152,
+    "duplicateInputs": [],
+    "wrapping": "nowrap",
+    "nulls": 0
+  }
+]

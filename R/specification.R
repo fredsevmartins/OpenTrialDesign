@@ -63,13 +63,26 @@ need <- function(package) {
       utils::packageVersion(package) < package_version(engine_minimum[[package]]))
     fail(paste(package, "requires version", engine_minimum[[package]], "or newer"), "otd_dependency_error")
 }
+execution_build <- local({
+  fingerprint <- NULL
+  function() {
+    if (is.null(fingerprint)) {
+      paths <- c("R/OpenTrialDesign.rdb", "R/OpenTrialDesign.rdx", "shiny/app.R", "report.Rmd")
+      files <- file.path(system.file(package = "OpenTrialDesign"), paths)
+      fingerprint <<- setNames(unname(tools::md5sum(files)), paths)
+    }
+    fingerprint
+  }
+})
+
 provenance <- function(engine, method, assumptions, seed = NULL) {
   packages <- unique(c("OpenTrialDesign", engine))
   versions <- vapply(packages, function(p) {
     if (requireNamespace(p, quietly = TRUE)) as.character(utils::packageVersion(p)) else "uninstalled"
   }, character(1))
   list(engine = engine, method = method, assumptions = assumptions, seed = seed,
-       versions = versions, R = R.version.string, rng = RNGkind(),
+       versions = versions, execution_build_md5 = execution_build(),
+       R = R.version.string, platform = R.version$platform, rng = RNGkind(),
        validation = "execution is not independent scientific validation")
 }
 result <- function(kind, data, spec, engine, method, assumptions, seed = NULL) {

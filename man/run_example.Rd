@@ -4,7 +4,8 @@
 \alias{run_example}
 \title{Execute a documented scientific example}
 \usage{
-run_example(id, nsim = 1000, seed = 2026)
+run_example(id, nsim = 1000, seed = 2026,
+  enrollment_rule = c("balanced_integer", "legacy_continuous"))
 }
 \arguments{
 \item{id}{Example ID TD-001 through TD-030.}
@@ -12,6 +13,8 @@ run_example(id, nsim = 1000, seed = 2026)
 \item{nsim}{Simulation replications (where applicable).}
 
 \item{seed}{Integer simulation seed.}
+
+\item{enrollment_rule}{Adaptive examples use balanced integer enrollment unless replaying the legacy continuous rule.}
 }
 \value{
 An otd_result.

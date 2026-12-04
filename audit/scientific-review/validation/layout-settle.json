@@ -1,0 +1,47 @@
+[
+  {
+    "delay_ms_after_previous": 0,
+    "sizes": {
+      "viewport": 1152,
+      "scroll": 1298,
+      "image": 678.28125,
+      "plot": 497.453125
+    }
+  },
+  {
+    "delay_ms_after_previous": 30,
+    "sizes": {
+      "viewport": 1152,
+      "scroll": 1298,
+      "image": 678.28125,
+      "plot": 497.453125
+    }
+  },
+  {
+    "delay_ms_after_previous": 150,
+    "sizes": {
+      "viewport": 1152,
+      "scroll": 1298,
+      "image": 678.28125,
+      "plot": 497.453125
+    }
+  },
+  {
+    "delay_ms_after_previous": 500,
+    "sizes": {
+      "viewport": 1152,
+      "scroll": 1152,
+      "image": 497.453125,
+      "plot": 497.453125
+    }
+  },
+  {
+    "delay_ms_after_previous": 1300,
+    "sizes": {
+      "viewport": 1152,
+      "scroll": 1152,
+      "image": 497.453125,
+      "plot": 497.453125
+    }
+  }
+]

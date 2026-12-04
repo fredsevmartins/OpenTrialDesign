@@ -1,0 +1,115 @@
+[
+  {
+    "module": "Dashboard",
+    "version": "4.10.3",
+    "violations": [],
+    "incomplete": [
+      "color-contrast"
+    ]
+  },
+  {
+    "module": "Design configuration",
+    "version": "4.10.3",
+    "violations": [],
+    "incomplete": [
+      "color-contrast"
+    ]
+  },
+  {
+    "module": "Sample size and power",
+    "version": "4.10.3",
+    "violations": [],
+    "incomplete": [
+      "color-contrast"
+    ]
+  },
+  {
+    "module": "Group sequential designs",
+    "version": "4.10.3",
+    "violations": [],
+    "incomplete": [
+      "color-contrast"
+    ]
+  },
+  {
+    "module": "Adaptive designs",
+    "version": "4.10.3",
+    "violations": [],
+    "incomplete": [
+      "color-contrast"
+    ]
+  },
+  {
+    "module": "Survival studies",
+    "version": "4.10.3",
+    "violations": [],
+    "incomplete": [
+      "color-contrast"
+    ]
+  },
+  {
+    "module": "Non-PH survival",
+    "version": "4.10.3",
+    "violations": [],
+    "incomplete": [
+      "color-contrast"
+    ]
+  },
+  {
+    "module": "Margins and allocation",
+    "version": "4.10.3",
+    "violations": [],
+    "incomplete": [
+      "color-contrast"
+    ]
+  },
+  {
+    "module": "Monte Carlo simulation",
+    "version": "4.10.3",
+    "violations": [],
+    "incomplete": [
+      "color-contrast"
+    ]
+  },
+  {
+    "module": "Scenario comparison",
+    "version": "4.10.3",
+    "violations": [],
+    "incomplete": [
+      "color-contrast"
+    ]
+  },
+  {
+    "module": "Projects and exports",
+    "version": "4.10.3",
+    "violations": [],
+    "incomplete": [
+      "color-contrast",
+      "form-field-multiple-labels"
+    ]
+  },
+  {
+    "module": "Scientific reporting",
+    "version": "4.10.3",
+    "violations": [],
+    "incomplete": [
+      "color-contrast"
+    ]
+  },
+  {
+    "module": "Example library",
+    "version": "4.10.3",
+    "violations": [],
+    "incomplete": [
+      "color-contrast"
+    ]
+  },
+  {
+    "module": "User guide",
+    "version": "4.10.3",
+    "violations": [],
+    "incomplete": [
+      "color-contrast"
+    ]
+  }
+]

@@ -1,0 +1,83 @@
+ Image opentrialdesign:0.4.1 Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 574B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 2.03kB done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/rocker/r-ver:4.5.0@sha256:f97b4944221bdc309583dfbc37dc0bf2654cfbd1f330cded047aeec4ae5df7e3
+#3 DONE 0.0s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 181B done
+#4 DONE 0.0s
+
+#5 [stage-0 1/8] FROM docker.io/rocker/r-ver:4.5.0@sha256:f97b4944221bdc309583dfbc37dc0bf2654cfbd1f330cded047aeec4ae5df7e3
+#5 DONE 0.0s
+
+#6 [internal] load build context
+#6 transferring context: 28.14kB done
+#6 DONE 0.0s
+
+#7 [stage-0 5/8] RUN --mount=type=secret,id=extra_ca,required=false     if [ -f /run/secrets/extra_ca ]; then cat /run/secrets/extra_ca >> /etc/ssl/certs/ca-certificates.crt; fi
+#7 CACHED
+
+#8 [stage-0 3/8] WORKDIR /opt/OpenTrialDesign
+#8 CACHED
+
+#9 [stage-0 4/8] COPY renv.lock ./
+#9 CACHED
+
+#10 [stage-0 2/8] RUN apt-get update && apt-get install -y --no-install-recommends     ca-certificates curl pandoc pkg-config libcurl4-openssl-dev libssl-dev     libxml2-dev libicu-dev libfontconfig1-dev libfreetype6-dev libharfbuzz-dev     libfribidi-dev libpng-dev libjpeg-dev libtiff-dev libnode-dev     texlive-latex-base texlive-latex-recommended texlive-fonts-recommended lmodern     && rm -rf /var/lib/apt/lists/*
+#10 CACHED
+
+#11 [stage-0 6/8] RUN mkdir -p /opt/otd-library && Rscript -e 'options(Ncpus=2); install.packages("renv", repos="https://cloud.r-project.org"); renv::consent(provided=TRUE); renv::restore(lockfile="renv.lock", library="/opt/otd-library", prompt=FALSE)'
+#11 CACHED
+
+#12 [stage-0 7/8] COPY . .
+#12 DONE 0.0s
+
+#13 [stage-0 8/8] RUN R CMD build . && R CMD INSTALL --install-tests OpenTrialDesign_0.4.1.tar.gz     && Rscript -e 'library(OpenTrialDesign); stopifnot(sample_size(trial_spec())$data$n_per_arm == 64)'     && useradd --uid 10001 --create-home otd && chmod -R a+rX /opt/otd-library /opt/OpenTrialDesign
+#13 0.200 * checking for file ‘./DESCRIPTION’ ... OK
+#13 0.213 * preparing ‘OpenTrialDesign’:
+#13 0.213 * checking DESCRIPTION meta-information ... OK
+#13 0.258 * installing the package to build vignettes
+#13 1.242 * creating vignettes ... OK
+#13 3.563 * checking for LF line-endings in source and make files and shell scripts
+#13 3.563 * checking for empty or unneeded directories
+#13 3.564 Removed empty directory ‘OpenTrialDesign/.agents’
+#13 3.564 Removed empty directory ‘OpenTrialDesign/.aws’
+#13 3.564 Removed empty directory ‘OpenTrialDesign/.codex’
+#13 3.566 * building ‘OpenTrialDesign_0.4.1.tar.gz’
+#13 3.595 
+#13 3.747 * installing to library ‘/opt/otd-library’
+#13 3.751 * installing *source* package ‘OpenTrialDesign’ ...
+#13 3.751 ** this is package ‘OpenTrialDesign’ version ‘0.4.1’
+#13 3.751 ** using staged installation
+#13 3.758 ** R
+#13 3.763 ** exec
+#13 3.763 ** inst
+#13 3.765 ** tests
+#13 3.765 ** byte-compile and prepare package for lazy loading
+#13 4.232 ** help
+#13 4.255 *** installing help indices
+#13 4.271 ** building package indices
+#13 4.371 ** installing vignettes
+#13 4.374 ** testing if installed package can be loaded from temporary location
+#13 4.455 ** testing if installed package can be loaded from final location
+#13 4.577 ** testing if installed package keeps a record of temporary installation path
+#13 4.578 * DONE (OpenTrialDesign)
+#13 DONE 7.9s
+
+#14 exporting to image
+#14 exporting layers
+#14 exporting layers 0.9s done
+#14 writing image sha256:2373956dff2df07817e1186e6b23d97bfcb3d1ec6a4c550d25939a4ad86f1dd8 done
+#14 naming to docker.io/library/opentrialdesign:0.4.1 done
+#14 DONE 0.9s
+
+#15 resolving provenance for metadata file
+#15 DONE 0.0s
+ Image opentrialdesign:0.4.1 Built 

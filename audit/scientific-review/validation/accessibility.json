@@ -1,0 +1,365 @@
+[
+  {
+    "module": "Dashboard",
+    "version": "4.10.3",
+    "violations": [
+      {
+        "rule": "aria-prohibited-attr",
+        "impact": "serious",
+        "targets": [
+          [
+            "#tab-5361-1 > .otd-page-heading.otd-workspace-heading > .otd-heading-icon > .fa-chart-simple.fas[aria-label=\"chart-simple icon\"]"
+          ],
+          [
+            ".otd-card:nth-child(1) > .otd-card-header > .fa-clipboard-check.otd-section-icon[aria-label=\"clipboard-check icon\"]"
+          ],
+          [
+            ".otd-card:nth-child(2) > .otd-card-header > .fa-chart-simple.otd-section-icon[aria-label=\"chart-simple icon\"]"
+          ],
+          [
+            ".otd-card-header > .fa-folder.far[aria-label=\"folder icon\"]"
+          ],
+          [
+            ".fa-bolt"
+          ]
+        ],
+        "evidence": "<i class=\"fas fa-chart-simple\" role=\"presentation\" aria-label=\"chart-simple icon\"></i>"
+      }
+    ],
+    "incomplete": [
+      "color-contrast"
+    ]
+  },
+  {
+    "module": "Design configuration",
+    "version": "4.10.3",
+    "violations": [
+      {
+        "rule": "aria-prohibited-attr",
+        "impact": "serious",
+        "targets": [
+          [
+            ".fa-minus"
+          ],
+          [
+            ".otd-heading-icon > .fa-gear.fas[aria-label=\"gear icon\"]"
+          ],
+          [
+            "section[aria-label=\"Design overview\"] > .otd-result-card.otd-card > .otd-card-header > .fa-clipboard-check.otd-section-icon[aria-label=\"clipboard-check icon\"]"
+          ]
+        ],
+        "evidence": "<i class=\"fas fa-minus\" role=\"presentation\" aria-label=\"minus icon\"></i>"
+      }
+    ],
+    "incomplete": [
+      "color-contrast"
+    ]
+  },
+  {
+    "module": "Sample size and power",
+    "version": "4.10.3",
+    "violations": [
+      {
+        "rule": "aria-prohibited-attr",
+        "impact": "serious",
+        "targets": [
+          [
+            ".fa-minus"
+          ],
+          [
+            "#tab-5361-3 > .otd-page-heading.otd-workspace-heading > .otd-heading-icon > .fa-chart-simple.fas[aria-label=\"chart-simple icon\"]"
+          ]
+        ],
+        "evidence": "<i class=\"fas fa-minus\" role=\"presentation\" aria-label=\"minus icon\"></i>"
+      }
+    ],
+    "incomplete": [
+      "color-contrast"
+    ]
+  },
+  {
+    "module": "Group sequential designs",
+    "version": "4.10.3",
+    "violations": [
+      {
+        "rule": "aria-prohibited-attr",
+        "impact": "serious",
+        "targets": [
+          [
+            ".fa-minus"
+          ],
+          [
+            ".otd-heading-icon > .fa-layer-group.fas[aria-label=\"layer-group icon\"]"
+          ]
+        ],
+        "evidence": "<i class=\"fas fa-minus\" role=\"presentation\" aria-label=\"minus icon\"></i>"
+      }
+    ],
+    "incomplete": [
+      "color-contrast"
+    ]
+  },
+  {
+    "module": "Adaptive designs",
+    "version": "4.10.3",
+    "violations": [
+      {
+        "rule": "aria-prohibited-attr",
+        "impact": "serious",
+        "targets": [
+          [
+            ".fa-minus"
+          ],
+          [
+            ".otd-heading-icon > .fa-diagram-project.fas[aria-label=\"diagram-project icon\"]"
+          ]
+        ],
+        "evidence": "<i class=\"fas fa-minus\" role=\"presentation\" aria-label=\"minus icon\"></i>"
+      }
+    ],
+    "incomplete": [
+      "color-contrast"
+    ]
+  },
+  {
+    "module": "Survival studies",
+    "version": "4.10.3",
+    "violations": [
+      {
+        "rule": "aria-prohibited-attr",
+        "impact": "serious",
+        "targets": [
+          [
+            ".fa-minus"
+          ],
+          [
+            ".otd-heading-icon > .fa-heart-pulse.fas[aria-label=\"heart-pulse icon\"]"
+          ]
+        ],
+        "evidence": "<i class=\"fas fa-minus\" role=\"presentation\" aria-label=\"minus icon\"></i>"
+      }
+    ],
+    "incomplete": [
+      "color-contrast"
+    ]
+  },
+  {
+    "module": "Non-PH survival",
+    "version": "4.10.3",
+    "violations": [
+      {
+        "rule": "aria-prohibited-attr",
+        "impact": "serious",
+        "targets": [
+          [
+            ".fa-minus"
+          ],
+          [
+            ".otd-heading-icon > .fa-hourglass-half.far[aria-label=\"hourglass-half icon\"]"
+          ],
+          [
+            ".otd-study-results[aria-label=\"Results\"] > .otd-result-card.otd-card > .otd-card-header > .fa-table.otd-section-icon[aria-label=\"table icon\"]"
+          ]
+        ],
+        "evidence": "<i class=\"fas fa-minus\" role=\"presentation\" aria-label=\"minus icon\"></i>"
+      }
+    ],
+    "incomplete": [
+      "color-contrast"
+    ]
+  },
+  {
+    "module": "Margins and allocation",
+    "version": "4.10.3",
+    "violations": [
+      {
+        "rule": "aria-prohibited-attr",
+        "impact": "serious",
+        "targets": [
+          [
+            ".fa-minus"
+          ],
+          [
+            ".otd-heading-icon > .fa-scale-balanced.fas[aria-label=\"scale-balanced icon\"]"
+          ]
+        ],
+        "evidence": "<i class=\"fas fa-minus\" role=\"presentation\" aria-label=\"minus icon\"></i>"
+      }
+    ],
+    "incomplete": [
+      "color-contrast"
+    ]
+  },
+  {
+    "module": "Monte Carlo simulation",
+    "version": "4.10.3",
+    "violations": [
+      {
+        "rule": "aria-prohibited-attr",
+        "impact": "serious",
+        "targets": [
+          [
+            ".fa-minus"
+          ],
+          [
+            ".otd-heading-icon > .fa-play.fas[aria-label=\"play icon\"]"
+          ],
+          [
+            "section[aria-label=\"Simulation configuration\"] > .otd-result-card.otd-card > .otd-card-header > .fa-clipboard-check.otd-section-icon[aria-label=\"clipboard-check icon\"]"
+          ]
+        ],
+        "evidence": "<i class=\"fas fa-minus\" role=\"presentation\" aria-label=\"minus icon\"></i>"
+      }
+    ],
+    "incomplete": [
+      "color-contrast"
+    ]
+  },
+  {
+    "module": "Scenario comparison",
+    "version": "4.10.3",
+    "violations": [
+      {
+        "rule": "aria-prohibited-attr",
+        "impact": "serious",
+        "targets": [
+          [
+            ".fa-minus"
+          ],
+          [
+            ".otd-heading-icon > .fa-chart-column.fas[aria-label=\"chart-column icon\"]"
+          ]
+        ],
+        "evidence": "<i class=\"fas fa-minus\" role=\"presentation\" aria-label=\"minus icon\"></i>"
+      }
+    ],
+    "incomplete": [
+      "color-contrast"
+    ]
+  },
+  {
+    "module": "Projects and exports",
+    "version": "4.10.3",
+    "violations": [
+      {
+        "rule": "aria-prohibited-attr",
+        "impact": "serious",
+        "targets": [
+          [
+            ".fa-minus"
+          ],
+          [
+            ".otd-heading-icon > .fa-folder.far[aria-label=\"folder icon\"]"
+          ],
+          [
+            ".otd-card-header > .fa-folder-open.far[aria-label=\"folder-open icon\"]"
+          ],
+          [
+            ".otd-card-header > .fa-file-lines.far[aria-label=\"file-lines icon\"]"
+          ],
+          [
+            "section[aria-label=\"Project record\"] > .otd-result-card.otd-card > .otd-card-header > .fa-clipboard-check.otd-section-icon[aria-label=\"clipboard-check icon\"]"
+          ]
+        ],
+        "evidence": "<i class=\"fas fa-minus\" role=\"presentation\" aria-label=\"minus icon\"></i>"
+      }
+    ],
+    "incomplete": [
+      "color-contrast",
+      "form-field-multiple-labels"
+    ]
+  },
+  {
+    "module": "Scientific reporting",
+    "version": "4.10.3",
+    "violations": [
+      {
+        "rule": "aria-prohibited-attr",
+        "impact": "serious",
+        "targets": [
+          [
+            ".fa-minus"
+          ],
+          [
+            ".otd-heading-icon > .fa-file-lines.far[aria-label=\"file-lines icon\"]"
+          ],
+          [
+            ".fa-sliders.otd-section-icon[aria-label=\"sliders icon\"]"
+          ],
+          [
+            "section[aria-label=\"Report overview\"] > .otd-result-card.otd-card:nth-child(2) > .otd-card-header > .fa-list.otd-section-icon[aria-label=\"list icon\"]"
+          ],
+          [
+            "section[aria-label=\"Report overview\"] > .otd-result-card.otd-card:nth-child(3) > .otd-card-header > .fa-clipboard-check.otd-section-icon[aria-label=\"clipboard-check icon\"]"
+          ]
+        ],
+        "evidence": "<i class=\"fas fa-minus\" role=\"presentation\" aria-label=\"minus icon\"></i>"
+      }
+    ],
+    "incomplete": [
+      "color-contrast"
+    ]
+  },
+  {
+    "module": "Example library",
+    "version": "4.10.3",
+    "violations": [
+      {
+        "rule": "aria-prohibited-attr",
+        "impact": "serious",
+        "targets": [
+          [
+            ".fa-minus"
+          ],
+          [
+            ".otd-heading-icon > .fa-book-open.fas[aria-label=\"book-open icon\"]"
+          ],
+          [
+            ".fa-magnifying-glass"
+          ],
+          [
+            "section[aria-label=\"Example controls\"] > .otd-result-card.otd-card:nth-child(3) > .otd-card-header > .fa-clipboard-check.otd-section-icon[aria-label=\"clipboard-check icon\"]"
+          ],
+          [
+            "section[aria-label=\"Example library and results\"] > .otd-result-card.otd-card > .otd-card-header > .fa-table.otd-section-icon[aria-label=\"table icon\"]"
+          ]
+        ],
+        "evidence": "<i class=\"fas fa-minus\" role=\"presentation\" aria-label=\"minus icon\"></i>"
+      }
+    ],
+    "incomplete": [
+      "color-contrast"
+    ]
+  },
+  {
+    "module": "User guide",
+    "version": "4.10.3",
+    "violations": [
+      {
+        "rule": "aria-prohibited-attr",
+        "impact": "serious",
+        "targets": [
+          [
+            ".fa-minus"
+          ],
+          [
+            ".otd-heading-icon > .fa-circle-question.far[aria-label=\"circle-question icon\"]"
+          ],
+          [
+            "section[aria-label=\"Guide and documentation\"] > .otd-result-card.otd-card > .otd-card-header > .fa-list.otd-section-icon[aria-label=\"list icon\"]"
+          ],
+          [
+            ".fa-book-open.otd-section-icon[aria-label=\"book-open icon\"]"
+          ],
+          [
+            ".fa-gear.otd-section-icon[aria-label=\"gear icon\"]"
+          ]
+        ],
+        "evidence": "<i class=\"fas fa-minus\" role=\"presentation\" aria-label=\"minus icon\"></i>"
+      }
+    ],
+    "incomplete": [
+      "color-contrast"
+    ]
+  }
+]

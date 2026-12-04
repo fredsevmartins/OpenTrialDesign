@@ -1,0 +1,6 @@
+adaptive_nonnormal rejected by implemented model: unknown project parameters: distribution 
+adaptive_variance_drift rejected by implemented model: unknown project parameters: stage2_sd 
+adaptive_delayed rejected by implemented model: unknown project parameters: outcome_delay 
+longitudinal rejected by implemented model: unknown project workflow 
+multiple_endpoints rejected by implemented model: unknown project workflow 
+These execution probes confirm the scope blockers. U-AD and U-LONG remain NOT EXECUTED as scientific validations. A comparator simulator or protocol and acceptance criteria would be required.

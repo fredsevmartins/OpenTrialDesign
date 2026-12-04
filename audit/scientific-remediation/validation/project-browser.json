@@ -1,0 +1,27 @@
+{
+  "working_header": "Working design",
+  "working_n": 128,
+  "replayed_a_n": 52,
+  "first_export_title": "Replayed project A",
+  "second_export_title": "Replayed project B",
+  "report_identity_and_fingerprint_verified": true,
+  "new_project_previous_export_absent_before_replay": true,
+  "resize_width_pairs": [
+    [
+      1152,
+      1152
+    ],
+    [
+      1152,
+      1152
+    ],
+    [
+      1152,
+      1152
+    ],
+    [
+      1152,
+      1152
+    ]
+  ]
+}

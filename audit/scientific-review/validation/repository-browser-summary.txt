@@ -1,0 +1,4 @@
+browser-smoke exit=1
+product-browser exit=0
+method-browser exit=1
+improvements-browser exit=1

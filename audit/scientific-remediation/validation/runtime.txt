@@ -1,0 +1,36 @@
+2026-12-04T20:21:04+01:00
+a2d9017f05c7bcd678d5d2cf7783a0d4e475f4bd
+image=sha256:2373956dff2df07817e1186e6b23d97bfcb3d1ec6a4c550d25939a4ad86f1dd8 os=linux architecture=arm64
+NAME                                IMAGE                   COMMAND                  SERVICE           CREATED         STATUS                   PORTS
+opentrialdesign-opentrialdesign-1   opentrialdesign:0.4.1   "Rscript -e 'options…"   opentrialdesign   2 minutes ago   Up 2 minutes (healthy)   127.0.0.1:3838->3838/tcp
+HTTP/1.1 200 OK
+Date: Fri, 04 Dec 2026 19:21:05 GMT
+X-UA-Compatible: IE=edge,chrome=1
+Content-Type: text/html; charset=UTF-8
+Content-Length: 101636
+
+7435e81b47036467b02d945e46f6d42cf33a697e208718b92c727e01ea5bcb38  renv.lock
+394064b708c2210dc30cf2bc1a68616f5618d5bcda48383b13a98ae2b8fafc4c  R/adaptive.R
+0adf0d8af263731065ca753d3e6204c3354f421af7ca2274795a5e2d734fbfc0  R/means-extended.R
+4bae0a4098c36b8ce09846521b330b18138deac43b19c97dceb47fefadaf8d15  inst/shiny/app.R
+dea852990f50b8c061c638a3984a69d737a8d83b17c0148ae010bbdc0d674972  inst/shiny/www/workspace.css
+7435e81b47036467b02d945e46f6d42cf33a697e208718b92c727e01ea5bcb38  /opt/OpenTrialDesign/renv.lock
+394064b708c2210dc30cf2bc1a68616f5618d5bcda48383b13a98ae2b8fafc4c  /opt/OpenTrialDesign/R/adaptive.R
+0adf0d8af263731065ca753d3e6204c3354f421af7ca2274795a5e2d734fbfc0  /opt/OpenTrialDesign/R/means-extended.R
+4bae0a4098c36b8ce09846521b330b18138deac43b19c97dceb47fefadaf8d15  /opt/otd-library/OpenTrialDesign/shiny/app.R
+dea852990f50b8c061c638a3984a69d737a8d83b17c0148ae010bbdc0d674972  /opt/otd-library/OpenTrialDesign/shiny/www/workspace.css
+R version 4.5.0 (2025-04-11) 
+ capability available version minimum usable
+      stats      TRUE   4.5.0    <NA>   TRUE
+   survival      TRUE   3.8.3    <NA>   TRUE
+    ggplot2      TRUE   3.5.1    <NA>   TRUE
+   gsDesign      TRUE  3.11.0  3.11.0   TRUE
+      rpact      TRUE   4.4.0   4.4.0   TRUE
+    simsurv      TRUE   1.0.1   1.0.1   TRUE
+  PowerTOST      TRUE   1.5.7   1.5.7   TRUE
+      shiny      TRUE  1.10.0    <NA>   TRUE
+      callr      TRUE   3.7.6   3.7.6   TRUE
+        zip      TRUE   3.0.2   2.3.0   TRUE
+  rmarkdown      TRUE    2.29    <NA>   TRUE
+     Pandoc      TRUE    <NA>    <NA>   TRUE
+      LaTeX      TRUE    <NA>    <NA>   TRUE

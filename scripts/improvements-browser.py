@@ -18,6 +18,8 @@ with sync_playwright() as p:
   report=page.evaluate("async () => await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})")
   audits.append({'state':state,'violations':report['violations'],'incomplete':report['incomplete']})
   assert not report['violations'],json.dumps(report['violations'],indent=2)
+ page.get_by_role('tab',name='Design configuration',exact=True).click()
+ page.locator('#scientific-contract > summary').click()
  assert 'two-sided' in page.locator('#scientific-contract').inner_text()
  page.locator('#effect').fill('-0.3')
  page.locator("#alternative").select_option("less")
@@ -48,6 +50,7 @@ with sync_playwright() as p:
   assert 'scenarios/S004.json' in z.namelist()
   saved=json.loads(z.read('scenarios/S001.json'));assert saved['parameters']['effect']==.3
  record('analytical sensitivity grid and portable scenario bundle')
+ page.locator('#settings-toggle').click()
  page.locator('#nsim').fill('20');page.locator('#grid_simulate').check();page.locator('#compare').click()
  page.wait_for_function("document.querySelector('#job_status').textContent.includes('Completed')")
  page.wait_for_function("document.querySelector('#comparison').textContent.includes('estimate')")

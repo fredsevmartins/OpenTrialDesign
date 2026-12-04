@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "<test-workspace>/scripts/browser-smoke.py", line 52, in <module>
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

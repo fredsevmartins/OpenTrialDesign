@@ -3,3 +3,7 @@
 *.R text eol=lf
 *.Rmd text eol=lf
 *.csv text eol=lf
+
+# Preserve byte-for-byte evidence recorded in the historical checksum manifests.
+audit/scientific-review/** -text -whitespace linguist-generated=true
+audit/scientific-remediation/** -text -whitespace linguist-generated=true

@@ -1,51 +1,66 @@
 # OpenTrialDesign
 
-**Software for clinical trial design and simulation**
+OpenTrialDesign is an R Shiny workspace for exploratory pharmaceutical trial
+design, sample-size planning, and simulation of operating characteristics.
+Version **0.5.0** adds a responsive workspace with grouped sidebar navigation,
+a simulation status header, expandable scientific assumptions, and results
+that distinguish the current controls from the inputs used for a calculation.
+The browser, R package, and command-line runner use the same statistical engine.
 
-OpenTrialDesign gives trial statisticians and clinical researchers a workspace
-for sample-size planning, simulation of operating characteristics, and
-sensitivity analysis. Evaluate designs in the browser or automate the same
-workflows with R and the command line. Save the full design specification
-and export results with their statistical methods and software versions.
+[Get started](#get-started) · [Modules](#modules) · [Methods](#methods) ·
+[Scientific evidence](#scientific-evidence-and-limitations) ·
+[Release v0.5.0](https://github.com/fredsevmartins/OpenTrialDesign/releases/tag/v0.5.0)
 
-[Get started](#get-started) · [Design methods](#design-methods) ·
-[User guide](vignettes/user-guide.Rmd) · [Deployment](deployment/README.md) ·
-[Version 0.4.1](dist/v0.4.1)
+![OpenTrialDesign dashboard with design metrics, power curve, and quick actions for a synthetic trial.](docs/assets/dashboard-v0.5.0.png)
 
-![OpenTrialDesign 0.4.1 workflow from setup to reusable results. The worked example requires 64 evaluable participants per arm.](docs/assets/opentrialdesign-overview.png)
+![Sample size and power workspace with study parameters and calculated results for a synthetic normal-mean design.](docs/assets/sample-size-v0.5.0.png)
 
 ## Get started
 
-### Browser application
-
-From the repository root, build and start the application with Docker Compose.
+Install Docker and Docker Compose v2, then build and start the tagged source.
 
 ```sh
+git clone --branch v0.5.0 https://github.com/fredsevmartins/OpenTrialDesign.git
+cd OpenTrialDesign
 docker compose up --build -d
 docker compose ps
 ```
 
-Open [localhost:3838](http://localhost:3838). In **Design configuration**, use
-the default normal endpoint, effect of 0.5, standard deviation of 1,
-two-sided alpha of 0.05, and target power of 0.80. Select **Calculate fixed
-design**, then open **Sample size and power**. The calculation gives **64
-evaluable participants per arm**, or 128 total.
+Open [localhost:3838](http://localhost:3838) once the service is healthy.
+Open **Sample size and power** and select **Calculate design** to run the
+default synthetic normal-mean example. **Projects and exports** saves JSON
+projects for replay and bundles for inspection. Run `docker compose down` to
+stop the service.
 
-In **Projects and exports**, save the calculation as JSON. Open the saved
-file and select **Execute opened project** to replay the same assumptions.
-Run `docker compose down` when finished.
+For a native installation, use R 4.5 or later and Pandoc. From the repository
+root, run `Rscript scripts/install-product.R` followed by
+`Rscript scripts/start-product.R`. The installer restores locked dependencies
+into an isolated library. PDF reporting also requires LaTeX.
+[Installation and operations](deployment/README.md) · [User guide](vignettes/user-guide.Rmd)
 
-For a native installation, install R 4.5 or later and Pandoc. Run
-`Rscript scripts/install-product.R` followed by
-`Rscript scripts/start-product.R` from the repository root. The installer
-restores the lockfile into an isolated R library. See the
-[installation and operations guide](deployment/README.md) for prerequisites,
-library selection, and batch execution.
+## Modules
 
-### R package
+| Sidebar section | Modules |
+| --- | --- |
+| Overview | Dashboard |
+| Study design | Design configuration, Sample size and power, Group sequential designs, Adaptive designs |
+| Advanced methods | Survival studies, Non-PH survival, Margins and allocation |
+| Simulation and analysis | Monte Carlo simulation, Scenario comparison |
+| Project management | Projects and exports, Scientific reporting |
+| Resources | Example library, User guide |
 
-After installing the package, run this example in an R session whose library
-path includes OpenTrialDesign.
+## Methods
+
+| Workflow | Supported methods |
+| --- | --- |
+| Fixed superiority | Equal-allocation normal means using two-sample t methods, and large-sample two-proportion methods for binary endpoints. |
+| Normal means and margins | Unequal allocation, superiority, directional noninferiority, and parallel two one-sided tests (TOST) for equivalence. |
+| Group sequential | One-sided canonical efficacy boundaries and supported futility rules through gsDesign or rpact, with integer enrollment planning for the supported normal design. |
+| Adaptive sizing | Two-stage inverse-normal combination testing with conditional-power resizing and balanced integer enrollment for independent normal stages. |
+| Survival | Schoenfeld proportional-hazards planning and exponential simulation, plus piecewise-exponential nonproportional-hazards simulation with a logrank decision. |
+| Operating characteristics | Seeded Monte Carlo estimates with uncertainty and reproducible scenario comparisons. Fisher's exact test is available for binary simulation. |
+
+For a reproducible R workflow, create, execute, and save a project.
 
 ```r
 library(OpenTrialDesign)
@@ -58,57 +73,45 @@ design <- trial_project(
 )
 result <- execute_project(design)
 result$data$n_per_arm
-# [1] 64
 
 write_project(design, "design.json")
 export_bundle(result, "design.zip", include_report = FALSE)
 ```
 
-The JSON stores the project schema, originating software version, and resolved
-assumptions. The ZIP adds results, methodology, runtime provenance, and
-file-integrity checks. Structured simulation results include the seed and
-Monte Carlo uncertainty. Reports are available as HTML with Pandoc and as PDF
-with Pandoc and LaTeX.
+Project JSON records resolved inputs and the originating software version.
+Export bundles include results, methodology, provenance, and file integrity
+checks. [Method specifications](docs/METHOD-EXTENSIONS.md) · [Batch execution](deployment/README.md#run-a-saved-design-from-the-command-line)
 
-## Design methods
+## Scientific evidence and limitations
 
-| Workflow | Supported scope |
-| --- | --- |
-| Fixed superiority | Equal-allocation normal and binary sample size and analytical power. Binary planning uses a large-sample approximation. |
-| Normal means and margins | Unequal allocation, superiority, directional noninferiority, and equivalence via parallel TOST. Margins are supplied by the analyst. |
-| Group sequential | One-sided efficacy boundaries, explicit futility rules, and integer enrollment planning for the supported normal design. |
-| Adaptive sizing | Two-stage inverse-normal combination testing with conditional-power resizing. |
-| Survival | Exponential proportional-hazards planning and simulation, plus piecewise-exponential simulation for nonproportional hazards. |
-| Operating characteristics | Seeded Monte Carlo estimates, sensitivity grids, and a catalog of 30 reproducible synthetic examples. |
+The stabilization campaign reran the original numerical matrix. Of 77
+prespecified checks, **73 passed**, **two retained binary-calibration
+failures**, and **two were not executed** because their required models are
+outside the implemented scope. All **34 scientific examples** (30 catalog
+examples and four extension fixtures) executed. The full installed R and
+browser regression suites passed, Docker startup was verified, and all 14
+modules were preserved. The campaign corrected incompatible adaptive
+enrollment counts and separated working and imported project result contexts.
 
-See the [user guide](vignettes/user-guide.Rmd) for worked examples and
-[method specifications](docs/METHOD-EXTENSIONS.md) for assumptions,
-interpretation, and engine references.
+The existing uncorrected binary score test uses an asymptotic reference
+distribution. Its discrete finite-sample rejection probability can exceed the
+nominal significance level. In one retained calibration case, exact
+enumeration gives about **5.69%** rejection at nominal **5%** with 50
+participants per arm and a common event probability of 0.5. Fisher's exact
+simulation is available, while binary sample-size planning remains
+approximate and has no matched Fisher exact sample-size planner.
 
-## Releases and verification
+Adaptive sizing assumes independent normal stages. Sequential and survival
+calculations require protocol-specific checks of enrollment, event timing,
+and stopping rules. Clinical margin justification, full estimands,
+intercurrent events, longitudinal endpoints, and multiple claims are outside
+the implemented scope. OpenTrialDesign is intended for exploratory
+pharmaceutical planning. Before using a result to set protocol enrollment or
+support confirmatory inference, independently verify it against the protocol.
+The evidence covers the tested models and confers no regulatory approval,
+clinical qualification, or scientific certification.
 
-The **0.4.1** distribution includes the [source package](dist/v0.4.1/OpenTrialDesign_0.4.1.tar.gz),
-[documentation](dist/v0.4.1/OpenTrialDesign-documentation.zip),
-[dependency lockfile](dist/v0.4.1/renv.lock), and
-[SHA-256 checksums](dist/v0.4.1/SHA256SUMS).
-
-Linux verification covered 337 passing test assertions, 30 statistical reference
-comparisons, and 32 browser workflows. Windows, macOS, and clean-container
-execution were outside that verification. The
-[release verification record](dist/v0.4.1/verification.json) identifies the
-tested revision and scope. See the [validation index](validation/README.md)
-for method-specific evidence.
-
-## Scientific use
-
-Assess the assumptions, margins, operating characteristics, and implementation
-against the study protocol before relying on a design. Independent scientific
-review and user evaluation are pending. Use synthetic assumptions in shared
-examples, projects, and issue reports.
-
-## Project resources
-
-- [Architecture](docs/ARCHITECTURE.md) and [dependency inventory](docs/DEPENDENCIES.md)
-- [Validation matrix](docs/VALIDATION-MATRIX.md) and [review protocols](docs/review)
-- [Release notes](NEWS.md), [citation](CITATION.cff), and [MIT license](LICENSE)
-- [Report an issue](https://github.com/fredsevmartins/OpenTrialDesign/issues)
+- [Original scientific review](audit/scientific-review/01_EXECUTIVE_SUMMARY.md) and [evidence index](audit/PUBLICATION.md)
+- [Numerical revalidation matrix](audit/scientific-remediation/05_NUMERICAL_REVALIDATION_MATRIX.csv) and [binary calibration study](audit/scientific-remediation/06_BINARY_CALIBRATION_STUDY.md)
+- [Regression results](audit/scientific-remediation/09_REGRESSION_TEST_RESULTS.md) and [remaining limitations](audit/scientific-remediation/10_RESIDUAL_SCIENTIFIC_LIMITATIONS.md)
+- [Changes by release](NEWS.md), [citation](CITATION.cff), and [license](LICENSE)

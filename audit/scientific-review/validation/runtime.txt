@@ -1,0 +1,46 @@
+2026-12-04T20:06:44+01:00
+a2d9017f05c7bcd678d5d2cf7783a0d4e475f4bd
+ M inst/shiny/app.R
+ M scripts/browser-smoke.py
+ M scripts/improvements-browser.py
+ M scripts/method-browser.py
+ M scripts/product-browser.py
+?? inst/shiny/www/
+?? tests/testthat/test-shiny-workspace.R
+image=sha256:a5ea1dcdacdbc8dc3c5311d8c09df51137d4c8ccea5733bc4444819e51587331 os=linux architecture=arm64
+NAME                                IMAGE                   COMMAND                  SERVICE           CREATED          STATUS                    PORTS
+opentrialdesign-opentrialdesign-1   opentrialdesign:0.4.1   "Rscript -e 'options…"   opentrialdesign   13 minutes ago   Up 13 minutes (healthy)   127.0.0.1:3838->3838/tcp
+7435e81b47036467b02d945e46f6d42cf33a697e208718b92c727e01ea5bcb38  renv.lock
+4ac36af610a8ebd27ca27a4cbb124ee41f9ddb21871ea4043b1f5fa1b1bba5ad  Dockerfile
+82d92b32cf9291639a091d17e3a4c9f666fbed725126a7381586ac3f1ae72d57  compose.yaml
+ecc71277c717bb456f99cee46feb781ad033b8f5cde038d94e56f4a695d64869  inst/shiny/app.R
+f6c4c06a5eb9e5607450b41032af250298a8245a0b9638f6c52f03b221ddb45a  inst/shiny/www/workspace.css
+85ba328eb4e669940deb6db611f034280cbe0a34ef208facc6e9e2d9f7461f91  inst/shiny/www/workspace.js
+MATCH R/adaptive.R eb951807fdc0dd2d84c73f8816568b2b8165db1de991d36a785a73c1104d9ce1 eb951807fdc0dd2d84c73f8816568b2b8165db1de991d36a785a73c1104d9ce1
+MATCH R/binary-diagnostics.R 2f4d0605f6f983d6352b81c2d4e0ea10f1dc56b98a87b3f89ab1bf1abcae5000 2f4d0605f6f983d6352b81c2d4e0ea10f1dc56b98a87b3f89ab1bf1abcae5000
+MATCH R/examples.R 69b3d376e33ec9da1f8b79c9ee81548d20da2e3c6b93fbdcb8a77e4d05d3a211 69b3d376e33ec9da1f8b79c9ee81548d20da2e3c6b93fbdcb8a77e4d05d3a211
+MATCH R/fixed.R 45498fec7e29112cf2db2a25b275a9fc2596a0cb23e264c76cbcd3b99e563db5 45498fec7e29112cf2db2a25b275a9fc2596a0cb23e264c76cbcd3b99e563db5
+MATCH R/jobs.R 9934603a4e2946dd2cc5e7f97991f313c03ccaed2af0e45b185d30e9c1c28a80 9934603a4e2946dd2cc5e7f97991f313c03ccaed2af0e45b185d30e9c1c28a80
+MATCH R/means-extended.R 6cdef8d57179e94f0bea992a996aa99c5367a282b9e06afe3b8d3b3b469c7687 6cdef8d57179e94f0bea992a996aa99c5367a282b9e06afe3b8d3b3b469c7687
+MATCH R/presentation.R 76cec36dde072dee47addd2bb02a3bf24343ecda49dd54152c3ed58dbe072819 76cec36dde072dee47addd2bb02a3bf24343ecda49dd54152c3ed58dbe072819
+MATCH R/projects.R 52532aa410afe0836675bcdafe6f927c38e85a884905b49921696642c23199ab 52532aa410afe0836675bcdafe6f927c38e85a884905b49921696642c23199ab
+MATCH R/review.R 3ed14576a51671ab778f64eab259de9ca6a6b26000dbfc22bad9feae1a2f52e7 3ed14576a51671ab778f64eab259de9ca6a6b26000dbfc22bad9feae1a2f52e7
+MATCH R/runtime.R 37f34c5c17968aee8a1bfe879364b7db047ee20293bfa1d19a63b48d04c40e64 37f34c5c17968aee8a1bfe879364b7db047ee20293bfa1d19a63b48d04c40e64
+MATCH R/scenarios.R f0526ba4d7c9ef0bbc59a2838dd0e0fcccb167c79c0bb0897396f66d41bddd3b f0526ba4d7c9ef0bbc59a2838dd0e0fcccb167c79c0bb0897396f66d41bddd3b
+MATCH R/sequential-means.R a43eca86fae0c0eb12ccab7ebd2d75e34899efc0cce5f7b4c5366c4a4b13217b a43eca86fae0c0eb12ccab7ebd2d75e34899efc0cce5f7b4c5366c4a4b13217b
+MATCH R/sequential.R c54e49f8de3f22f51afe69c19009fd249caf3c1931526e4eb6567b7c0bc37f43 c54e49f8de3f22f51afe69c19009fd249caf3c1931526e4eb6567b7c0bc37f43
+MATCH R/simulation.R edfd0bad07bf6f2aaec673bf61e442921e85cb8765983cf9658a93f905b39ff2 edfd0bad07bf6f2aaec673bf61e442921e85cb8765983cf9658a93f905b39ff2
+MATCH R/specification.R 9d0d84a6957ff0173e4fce6f93bb96698405367846bcc6d0200a36aff638e622 9d0d84a6957ff0173e4fce6f93bb96698405367846bcc6d0200a36aff638e622
+MATCH R/survival-nonph.R 86f7ef35669e8687078be832632b4b95bf76ef277cbe2c2781a9b1b3d0bd6c2b 86f7ef35669e8687078be832632b4b95bf76ef277cbe2c2781a9b1b3d0bd6c2b
+MATCH R/survival.R 8673bc6538fa25e5f0b9ea7f3fd391a6d613234144dead34e6013c2f78b6f02f 8673bc6538fa25e5f0b9ea7f3fd391a6d613234144dead34e6013c2f78b6f02f
+MATCH inst/shiny/app.R ecc71277c717bb456f99cee46feb781ad033b8f5cde038d94e56f4a695d64869 ecc71277c717bb456f99cee46feb781ad033b8f5cde038d94e56f4a695d64869
+MATCH inst/shiny/www/workspace.css f6c4c06a5eb9e5607450b41032af250298a8245a0b9638f6c52f03b221ddb45a f6c4c06a5eb9e5607450b41032af250298a8245a0b9638f6c52f03b221ddb45a
+MATCH inst/shiny/www/workspace.js 85ba328eb4e669940deb6db611f034280cbe0a34ef208facc6e9e2d9f7461f91 85ba328eb4e669940deb6db611f034280cbe0a34ef208facc6e9e2d9f7461f91
+ecc71277c717bb456f99cee46feb781ad033b8f5cde038d94e56f4a695d64869  /opt/otd-library/OpenTrialDesign/shiny/app.R
+f6c4c06a5eb9e5607450b41032af250298a8245a0b9638f6c52f03b221ddb45a  /opt/otd-library/OpenTrialDesign/shiny/www/workspace.css
+85ba328eb4e669940deb6db611f034280cbe0a34ef208facc6e9e2d9f7461f91  /opt/otd-library/OpenTrialDesign/shiny/www/workspace.js
+R version 4.5.0 (2025-04-11) 
+[1] "0.4.1"
+[1] "3.2.3"
+Pandoc:  3.1.3 
+[1] "Mersenne-Twister" "Inversion"        "Rejection"       

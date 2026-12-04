@@ -1,3 +1,18 @@
+# OpenTrialDesign 0.5.0
+
+* Modernized all 14 Shiny modules with grouped sidebar navigation, responsive
+  workspaces, accessible status and empty states, collapsible scientific
+  assumptions, and expandable technical details.
+* Added engine-backed planning displays and clearer distinctions between
+  current controls, frozen calculations, working results, and imported projects.
+* Corrected adaptive conditional-power resizing to produce compatible balanced
+  integer enrollment. Corrected project context, replay and export integrity,
+  and additional numerical and scientific-labeling findings.
+* Revalidation recorded 73 numerical passes, two retained finite-sample binary
+  score calibration failures, and two checks outside the implemented scope.
+  All 34 scientific examples, the full R and browser regression suites, and
+  Docker startup passed.
+
 # OpenTrialDesign 0.4.1
 
 * Fixed-sample planning now checks achieved power at adjacent integer arm sizes

@@ -1,0 +1,25 @@
+# Clinical applicability
+
+These are synthetic decision examples. The classifications apply to the stated planning use and assumptions. They do not qualify the software for a specific trial or support clinical decision-making about individuals.
+
+| Area and example decision | Classification | Use and limits |
+|---|---|---|
+| Phase I oncology escalation using DLT windows and cohort decisions | NOT CURRENTLY SUPPORTED | No CRM, BOIN, time-to-event dose escalation, stopping for toxicity, or safety monitoring. A separate two-arm continuous PD contrast can be explored under the fixed model. |
+| Phase II proof of concept in immunology using a single continuous week-12 biomarker | DIRECTLY APPLICABLE for early analytical sizing under the modeled assumptions | With 0.5 residual SD units for the effect, alpha 0.05 and 80% target power, 64 analyzable participants per arm reproduces the independent calculation. Baseline adjustment, dropout, rescue treatment, visit windows, and clinical relevance require separate modeling and protocol verification. |
+| Phase II dose-ranging in metabolic disease with placebo and four doses | NOT CURRENTLY SUPPORTED | Pairwise exploration cannot replace dose-response modeling, shared-control correlation, multiplicity, or MCP-Mod. |
+| Phase III cardiovascular time-to-first-event design | APPLICABLE WITH LIMITATIONS | An initial PH event budget is possible. The synthetic HR 0.7 model gives about 246.787 continuous events and 394.284 expected enrollment under default accrual/follow-up. A protocol needs an integer target, realistic accrual, adjudication lag, competing-risk considerations and sensitivity to HR trajectory. |
+| Phase III oncology with delayed or crossing OS curves | EXPLORATORY ONLY | Compare sensitivity of ordinary logrank under prespecified piecewise hazards. In one crossing fixture, rejection in the favorable direction was only about 0.14%. Select a clinical estimand and protocol test externally, assess the calendar cap and nonattainment, and verify operating characteristics. |
+| Phase III anti-infective NI with binary cure, death or composite failure | NOT CURRENTLY SUPPORTED for the primary NI decision | The NI adapter is for independent normal means on an additive scale. Binary risk-difference NI requires a suitable test, analysis population, missing outcome strategies, historical evidence and margin justification. |
+| Rare disease with very low response counts or an external control | EXPLORATORY ONLY for a randomized two-arm binary contrast | Exact conditional Fisher simulation can inform feasibility. Score sizing can be materially miscalibrated. Robust historical borrowing, single-arm external control design and small-sample estimation are absent. |
+| Neurology with repeated functional measurements and informative dropout | NOT CURRENTLY SUPPORTED for the longitudinal primary analysis | One fixed continuous visit can support early feasibility under a separate specification. MMRM, trajectories and estimand-aligned missingness are absent. |
+| Phase IV pragmatic cohort or postmarketing recurrent safety outcomes | NOT CURRENTLY SUPPORTED for observational, clustered or recurrent outcomes | A simple randomized two-arm single outcome is usable under its assumptions. The platform does not handle clustering, confounding, recurrent events or safety surveillance. |
+| Healthy-volunteer parallel normal equivalence | APPLICABLE WITH LIMITATIONS | Direct TOST power checks supported a parallel normal model at tested allocations. Typical crossover, scaled bioequivalence, log-scale exposure and period effects require another tool. |
+
+| Pharmaceutical decision | Current use |
+|---|---|
+| Early development and protocol feasibility | Use for sensitivity to effect, nuisance parameters, integer normal sample size and a first PH event budget. Treat resources, patient burden, estimand and clinical justifications as independent inputs. |
+| Sample-size justification | Verified normal fixtures can support an independently checked calculation in an SAP or protocol packet. Use a second implementation for the chosen design and record rounding, missingness and endpoint assumptions. |
+| Design optimization | Explore a small prespecified grid. Calibrate the actual inference and simulation precision before selecting a design, especially when hypotheses, nuisance values, stopping rules or recruitment vary. |
+| Interim planning | Explore canonical one-sided boundaries. Reconcile design with endpoint information, stage calendar, estimator, monitoring charter and nonbinding/binding rules. |
+| Development strategy and regulatory discussions | Use exports as transparent exploratory exhibits after biostatistician review. Add protocol rationale, full assumptions, simulation specifications, sensitivity, and an independent results comparison. |
+| Final confirmatory design and trial operations | No qualification evidence for using the platform as the sole basis for design selection, enrollment, DMC actions or claims. |

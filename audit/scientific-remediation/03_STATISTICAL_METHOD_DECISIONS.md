@@ -1,0 +1,6 @@
+# Statistical method decisions
+
+- **Fixed binary:** Keep asymptotic sizing and power, the uncorrected score simulation, and the already available conditional Fisher simulation. Score sizing approximates score power. An exact rejection region in a finite sample may have different power or type I error. Fisher results apply to the selected simulation only. Protocol use requires calibration at the intended risks and enrollment for the same final test.
+- **Adaptive:** Keep the existing inverse-normal combination test and interim critical values. Round the native continuous conditional-power requirement *before* analyzing stage-two observations. Use the smallest feasible balanced block at or above the computed requirement within the original limits. Hitting the maximum may prevent attaining target conditional power. The historical continuous algorithm remains a replay convention only.
+- **Normal margins:** Keep rpact and PowerTOST. Use the same native fixed-n power call to check feasible adjacent allocations below the initial result. The audited superiority fixture now gives 15 control and 6 treatment rather than 16 and 6.
+- **PH and non-PH survival:** Calculations and stopping laws are unchanged. Continuous PH estimates and non-PH event attainability have explicit operating limits. A finite simulation validates selected cases under its assumptions.

@@ -1,148 +1,644 @@
 library(shiny)
 library(OpenTrialDesign)
-native_select <- function(...) selectInput(...,selectize=FALSE)
-ui <- fluidPage(title="OpenTrialDesign — Clinical trial design and simulation",lang="en",
-  tags$head(tags$style(HTML("
-    .skip-link{position:absolute;left:-10000px}.skip-link:focus{position:static;background:white;color:#142d45;padding:12px}\n    :focus-visible{outline:3px solid #b15b00;outline-offset:3px}\n    body{background:#f4f7fb;color:#152b42;font-family:system-ui,sans-serif}
-    .otd-header{background:#142d45;color:white;padding:24px 28px;margin:0 -15px 24px}
-    .otd-header h1{font-size:28px;margin:0 0 6px;font-weight:700}.otd-header p{color:#c0d5e5;margin:0}
-    .well{background:white;border:1px solid #dce5ef;border-radius:12px;box-shadow:none}
-    .nav-tabs{border-bottom:2px solid #dce5ef;margin-bottom:20px;display:flex;flex-wrap:wrap}
-    .nav-tabs>li>a{color:#254a66}.nav-tabs>li.active>a{color:#087f82;font-weight:650}
-    .tab-content{background:white;padding:24px;border:1px solid #dce5ef;border-radius:12px}
-    .btn-default{border-color:#087f82;color:#087f82;border-radius:6px}.btn-primary{background:#087f82;border-color:#087f82;color:#fff}
-    .form-control{border-color:#c9d6e4;border-radius:6px}pre{background:#f7fafc;border-color:#dce5ef;border-radius:8px;white-space:pre-wrap}
-    .otd-note{padding:12px 16px;background:#e8f5f4;border-left:3px solid #087f82;margin:12px 0}
-    .otd-status{padding:12px 16px;border:1px solid #c9d6e4;border-radius:8px;margin-bottom:16px}
-    .shiny-output-error{color:#a32328}.table{font-size:14px}caption{color:#40556b}label{font-weight:600}
-    @media(max-width:767px){.tab-content{padding:14px}.otd-header{padding:18px}.nav-tabs>li>a{padding:9px}}
-  "))),
-  tags$a(href="#main-content",class="skip-link","Skip to main content"),
-  div(class="otd-header", h1("OpenTrialDesign"), p("Clinical trial design and simulation")),
-  sidebarLayout(sidebarPanel(
-    h4("Fixed trial assumptions"),
-    native_select("endpoint", "Endpoint", c("Normal mean"="normal", "Binary response"="binary")),
-    numericInput("effect", "Treatment minus control effect", 0.5, step=0.05),
-    conditionalPanel("input.endpoint === 'normal'", numericInput("sd", "Common standard deviation", 1, min=0.01)),
-    conditionalPanel("input.endpoint === 'binary'", numericInput("pcontrol", "Control response probability", 0.3, min=0.001, max=0.999)),
-    native_select("alternative", "Alternative hypothesis", c("Two-sided"="two.sided", "Treatment greater"="greater", "Treatment less"="less")),
-    numericInput("alpha", "Total fixed-design alpha", 0.05, min=0.001, max=0.2),
-    numericInput("power", "Target power", 0.8, min=0.5, max=0.99),
-    numericInput("n", "Participants per arm", 64, min=2),
-    actionButton("calculate", "Calculate fixed design", class="btn-primary"),
-    hr(), h4("Simulation settings"),
-    numericInput("nsim", "Replications (maximum 100,000 in app)", 1000, min=2, max=100000),
-    numericInput("seed", "Random seed", 2026, min=0),
-    helpText("Jobs run in a separate R process. You can change tabs, inspect saved results or cancel a running job.")),
-    mainPanel(id="main-content",
-      div(class="otd-status", role="status", `aria-live`="polite", strong("Simulation: "), textOutput("job_status", inline=TRUE),
-        actionButton("cancel", "Cancel active simulation")),
-      uiOutput("binary_guidance"),
-      uiOutput("scientific_review"),
-      tabsetPanel(id="workspace",
-      tabPanel("Design configuration", h3("Define the question"),
-        p("Two-arm superiority with equal allocation. Fixed effects are treatment minus control; survival effects are treatment/control hazard ratios."),
-        div(class="otd-note", "Every result is a snapshot. After editing assumptions, calculate again; saved results retain their original settings."),
-        verbatimTextOutput("specification")),
-      tabPanel("Sample size and power", h3("Fixed sample planning"), tableOutput("fixed_table"), verbatimTextOutput("fixed")),
-      tabPanel("Group sequential designs", h3("Spending and enrollment"),
-        textInput("information", "Cumulative information fractions (comma-separated)", "0.5,1"),
+
+decorative_icon <- function(...) {
+  glyph <- shiny::icon(...)
+  glyph$attribs[["aria-label"]] <- NULL
+  glyph$attribs[["aria-hidden"]] <- "true"
+  glyph
+}
+
+native_select <- function(...) selectInput(..., selectize = FALSE)
+
+workspace_link <- function(page, label, ..., glyph = NULL, class = NULL) {
+  tags$button(type = "button", class = paste(c("btn otd-link", class), collapse = " "), `data-workspace` = page,
+    if (!is.null(glyph)) decorative_icon(glyph), label, ...)
+}
+
+metric_card <- function(label, output, page, glyph, palette) {
+  workspace_link(page, NULL,
+    span(class = paste("otd-metric-icon", palette), decorative_icon(glyph)),
+    span(class = "otd-metric-copy", span(class = "otd-metric-label", label),
+      uiOutput(output, inline = TRUE)),
+    decorative_icon("chevron-right", class = "otd-chevron"), class = "otd-metric")
+}
+
+quick_action <- function(page, title, description, glyph) {
+  workspace_link(page, NULL,
+    decorative_icon(glyph, class = "otd-action-icon"),
+    span(strong(title), span(class = "otd-muted", description)),
+    decorative_icon("chevron-right", class = "otd-chevron"))
+}
+
+card_header <- function(title, description, glyph, action = NULL) {
+  div(class = "otd-card-header", decorative_icon(glyph, class = "otd-section-icon"),
+    div(h2(title), p(description)), action)
+}
+
+power_figure <- function(id) {
+  tagList(
+    div(class = "otd-power-plot", plotOutput(id, height = "100%")),
+    div(class = "otd-chart-key",
+      span(span(class = "otd-key-line"), "Analytical power"),
+      span(span(class = "otd-key-target"), "Target power"),
+      span(span(class = "otd-key-point"), "Minimum enrollment")))
+}
+
+dashboard <- tabPanel("Dashboard",
+  div(class = "otd-page-heading otd-workspace-heading",
+    span(class = "otd-heading-icon", decorative_icon("chart-simple")),
+    div(h1("Dashboard"), p("Review the current study design, analytical planning and simulation activity."))),
+  div(class = "otd-metrics",
+    metric_card("Participants per arm", "dashboard_arm", "Sample size and power", "users", "blue"),
+    metric_card("Total sample size", "dashboard_sample", "Sample size and power", "user-group", "teal"),
+    metric_card("Target power", "dashboard_target", "Design configuration", "bullseye", "violet"),
+    metric_card("Achieved power", "dashboard_achieved", "Sample size and power", "chart-simple", "green")),
+  div(class = "otd-dashboard-row otd-dashboard-main",
+    tags$section(class = "otd-card",
+      card_header("Study design summary", "Live fixed-design assumptions", "clipboard-check"),
+      uiOutput("dashboard_overview"),
+      div(class = "otd-dashboard-actions",
+        workspace_link("Design configuration", "Modify design", glyph = "pen-to-square"),
+        tags$button(type = "button", class = "btn otd-link", `data-review` = "",
+          decorative_icon("clipboard-check"), "Review assumptions"))),
+    tags$section(class = "otd-card",
+      card_header("Power curve", "Analytical power by total enrollment under the live assumptions", "chart-simple"),
+      power_figure("dashboard_power"))),
+  div(class = "otd-dashboard-row otd-dashboard-bottom",
+    tags$section(class = "otd-card",
+      card_header("Session projects", "Opened projects and calculated results", "folder",
+        workspace_link("Projects and exports", "View projects", decorative_icon("chevron-right"))),
+      uiOutput("dashboard_projects")),
+    tags$section(class = "otd-card",
+      card_header("Workspace activity", "Current project, design and simulation", "bolt"),
+      div(class = "otd-dashboard-context",
+        div(span(class = "otd-metric-label", "Project"), uiOutput("dashboard_project")),
+        div(span(class = "otd-metric-label", "Design"), uiOutput("dashboard_design")),
+        div(span(class = "otd-metric-label", "Simulation"), uiOutput("dashboard_simulation"))),
+      div(class = "otd-actions",
+        quick_action("Sample size and power", "Calculate design", "Review fixed planning", "chart-simple"),
+        quick_action("Monte Carlo simulation", "Run simulation", "Estimate power or type I error", "circle-play"),
+        quick_action("Scientific reporting", "Generate report", "Document a calculated result", "file-lines")))))
+
+empty_result <- function(title, description) {
+  div(class = "otd-empty otd-result-empty", decorative_icon("chart-simple"),
+    div(strong(title), p(description)))
+}
+
+technical_details <- function(...) {
+  tags$details(class = "otd-disclosure otd-technical",
+    tags$summary(decorative_icon("clipboard-check"), "Technical details"),
+    div(class = "otd-technical-body", ...))
+}
+
+parameter_group <- function(title, ..., description = NULL) {
+  tags$fieldset(class = "otd-parameter-card",
+    tags$legend(title), if (!is.null(description)) p(class = "otd-field-help", description),
+    div(class = "otd-fields", ...))
+}
+
+fixed_controls <- div(id = "fixed-controls",
+  parameter_group("Endpoint and hypothesis",
+    native_select("endpoint", "Endpoint", c("Normal mean" = "normal", "Binary response" = "binary")),
+    native_select("alternative", "Alternative hypothesis", c("Two-sided" = "two.sided", "Treatment greater" = "greater", "Treatment less" = "less"))),
+  parameter_group("Treatment effect and variability",
+    numericInput("effect", "Treatment minus control effect", 0.5, step = 0.05),
+    conditionalPanel("input.endpoint === 'normal'", numericInput("sd", "Common standard deviation", 1, min = 0.01)),
+    conditionalPanel("input.endpoint === 'binary'", numericInput("pcontrol", "Control response probability", 0.3, min = 0.001, max = 0.999))),
+  parameter_group("Statistical significance and target power",
+    numericInput("alpha", "Total fixed-design alpha", 0.05, min = 0.001, max = 0.2),
+    numericInput("power", "Target power", 0.8, min = 0.5, max = 0.99)),
+  parameter_group("Enrollment configuration",
+    numericInput("n", "Participants per arm for power evaluation", 64, min = 2),
+    description = "The fixed design uses two equally sized arms. This enrollment also applies to fixed-design simulations."),
+  actionButton("calculate", "Calculate design", icon = decorative_icon("calculator"), class = "btn-primary"))
+
+settings_panel <- tags$details(id = "shared-settings", class = "otd-card otd-disclosure",
+  tags$summary(decorative_icon("sliders"), "Study and simulation settings"),
+  div(class = "otd-settings",
+    div(id = "fixed-controls-home", fixed_controls),
+    div(id = "simulation-controls-home",
+      tags$fieldset(id = "simulation-controls", class = "otd-parameter-card",
+        tags$legend("Simulation settings"),
+      div(class = "otd-fields",
+        numericInput("nsim", "Replications (maximum 100,000 in app)", 1000, min = 2, max = 100000),
+        numericInput("seed", "Random seed", 2026, min = 0)),
+      helpText("Jobs run in a separate R process. You can switch sections, inspect saved results or cancel a running job.")))))
+
+sample_size_page <- tabPanel("Sample size and power",
+  div(class = "otd-page-heading otd-workspace-heading",
+    span(class = "otd-heading-icon", decorative_icon("chart-simple")),
+    div(h1("Sample size and power"),
+      p("Plan a fixed, two-arm superiority trial with equal allocation."))),
+  div(class = "otd-sample-workspace",
+    tags$section(class = "otd-study-inputs", `aria-labelledby` = "sample-input-title",
+      h2(id = "sample-input-title", "Study parameters"),
+      p(class = "otd-workspace-note", "Live inputs"),
+      div(id = "sample-input-slot"),
+      div(id = "sample-review-slot")),
+    tags$section(class = "otd-study-results", `aria-labelledby` = "sample-results-title",
+      h2(id = "sample-results-title", "Scientific results"),
+      uiOutput("fixed_result_summary"),
+      conditionalPanel("output.has_fixed_plan",
+        tags$section(class = "otd-card otd-sample-figure",
+          card_header("Power curve", "Calculated power across total enrollment", "chart-simple"),
+          power_figure("fixed_power_curve"))),
+      technical_details(
+        uiOutput("fixed_method"),
+        div(class = "otd-table-wrap", tableOutput("fixed_table")),
+        tags$h3("Raw R output"), verbatimTextOutput("fixed")))))
+
+nav_groups <- list(
+  "Overview" = c("Dashboard" = "house"),
+  "Study design" = c("Design configuration" = "gear", "Sample size and power" = "chart-simple",
+    "Group sequential designs" = "layer-group", "Adaptive designs" = "diagram-project"),
+  "Advanced methods" = c("Survival studies" = "heart-pulse", "Non-PH survival" = "hourglass-half",
+    "Margins and allocation" = "scale-balanced"),
+  "Simulation & analysis" = c("Monte Carlo simulation" = "play", "Scenario comparison" = "chart-column"),
+  "Project management" = c("Projects and exports" = "folder", "Scientific reporting" = "file-lines"),
+  "Resources" = c("Example library" = "book-open", "User guide" = "circle-question"))
+
+report_source_home <- div(id = "report-source-home",
+  div(id = "report-source-control",
+    native_select("report_source", "Calculated result", c("Fixed sample size"="fixed", "Fixed power"="power", "Sequential boundaries"="seq", "Sequential enrollment"="seqsample", "Adaptive simulation"="adaptive", "Survival planning"="survival", "Fixed simulation"="sim", "Survival simulation"="survsim", "Imported project"="imported", "Example"="example", "Normal margin design"="means", "Margin simulation"="means_mc", "Non-PH survival simulation"="nonph"))))
+
+analysis_page <- function(page, description, glyph, controls, results,
+                          control_title = "Configuration", result_title = "Results") {
+  tabPanel(page,
+    div(class = "otd-page-heading otd-workspace-heading",
+      span(class = "otd-heading-icon", decorative_icon(glyph)),
+      div(h1(page), p(description))),
+    div(class = "otd-analysis-workspace",
+      tags$section(class = "otd-study-inputs", `aria-label` = control_title,
+        h2(control_title), controls),
+      tags$section(class = "otd-study-results", `aria-label` = result_title,
+        h2(result_title), results)))
+}
+
+result_card <- function(title, description, glyph, ...) {
+  tags$section(class = "otd-card otd-result-card",
+    card_header(title, description, glyph), ...)
+}
+
+actions <- function(...) div(class = "otd-analysis-actions", ...)
+
+workspace <- tabsetPanel(id = "workspace", type = "pills", selected = "Dashboard",
+  dashboard,
+  analysis_page("Design configuration", "Set the live assumptions for a fixed, two-arm superiority trial.", "gear",
+    tagList(div(id = "design-input-slot"),
+      p(class = "otd-field-help", "Calculating a design creates a snapshot. Later changes apply to future analyses.")),
+    tagList(
+      result_card("Current study design", "Live specification", "clipboard-check", uiOutput("design_summary")),
+      div(id = "design-review-slot"),
+      technical_details(verbatimTextOutput("specification"))),
+    "Study parameters", "Design overview"),
+  sample_size_page,
+  analysis_page("Group sequential designs", "Plan one-sided efficacy analyses and engine-specific stopping boundaries.", "layer-group",
+    tagList(
+      parameter_group("Analysis timing",
+        textInput("information", "Cumulative information fractions (comma-separated)", "0.5,1")),
+      parameter_group("Boundary engine and alpha spending",
         native_select("engine", "Boundary engine", c("gsDesign", "rpact")),
-        native_select("spending", "Alpha spending", c("OF", "Pocock")),
+        native_select("spending", "Alpha spending", c("O’Brien–Fleming" = "OF", "Pocock" = "Pocock")),
+        numericInput("gsalpha", "One-sided efficacy alpha", .025, min = .001, max = .2)),
+      parameter_group("Stopping and enrollment",
         native_select("futility", "Futility rule", c("none", "binding", "nonbinding")),
-        numericInput("gsalpha", "One-sided efficacy alpha", .025, min=.001, max=.2),
-        actionButton("sequential", "Calculate boundaries"),
-        actionButton("seqsample", "Plan integer enrollment with rpact"),
-        helpText("Enrollment planning uses a positive normal mean effect and the common SD from the sidebar. Integer stage sizes are recalibrated in rpact; gsDesign boundaries are not transferred."),
-        verbatimTextOutput("sequential_result"), plotOutput("sequential_plot"),
-        tableOutput("seqsample_table"), verbatimTextOutput("seqsample_result")),
-      tabPanel("Adaptive designs", h3("Two-stage inverse-normal adaptation"),
-        p("One-sided positive normal-mean superiority with common SD. Prespecified combination weights and native conditional-power resizing. Both equality-null and alternative scenarios are evaluated; the fixed-design alternative selector does not change this procedure."),
-        numericInput("stage1", "First-stage total enrollment", 80, min=4, step=2),
-        numericInput("planned", "Initially planned total enrollment", 160, min=8, step=2),
-        numericInput("min2", "Minimum additional stage-two enrollment", 40, min=4, step=2),
-        numericInput("max2", "Maximum additional stage-two enrollment", 240, min=4, step=2),
-        numericInput("targetcp", "Target conditional power", .8, min=.01, max=.99),
-        actionButton("adaptive", "Start adaptive simulation", class="btn-primary"), verbatimTextOutput("adaptive_result")),
-      tabPanel("Survival studies", h3("Event and enrollment planning"),
-        numericInput("hr", "Treatment/control hazard ratio", .7, min=.01, max=.99),
-        numericInput("median", "Control median survival", 12, min=.01),
-        numericInput("accrual", "Uniform accrual duration", 18, min=.01),
-        numericInput("followup", "Additional follow-up after accrual", 12, min=.01),
-        numericInput("dropout", "Dropout probability", 0, min=0, max=.99),
-        numericInput("dropouttime", "Duration defining dropout probability", 12, min=.01),
-        numericInput("events", "Event target (0 = administrative cutoff only)", 0, min=0, step=1),
-        helpText("All time quantities use the same unit. An event target stops the trial at the target event or at the administrative cap, whichever comes first."),
-        actionButton("survival", "Plan survival study"),
+        description = "Upper efficacy boundaries are one-sided. Integer enrollment uses the shared positive normal mean effect and common SD. rpact recalibrates the design at the realized information fractions."),
+      actions(actionButton("sequential", "Calculate boundaries", class = "btn-primary"),
+        actionButton("seqsample", "Plan integer enrollment with rpact"))),
+    tagList(uiOutput("sequential_summary"),
+      conditionalPanel("output.has_sequential_plot",
+        result_card("Stopping boundaries", "Efficacy and any configured futility rule", "chart-line", plotOutput("sequential_plot", height = "275px"))),
+      conditionalPanel("output.has_spending",
+        result_card("Cumulative alpha spending", "Native engine spending at each analysis", "chart-simple", plotOutput("sequential_spending_plot", height = "225px"))),
+      conditionalPanel("output.has_seqsample",
+        result_card("Integer stage enrollment", "Native rpact stage plan at the realized information fractions", "users",
+          div(class = "otd-table-wrap", tableOutput("seqsample_table")))),
+      technical_details(verbatimTextOutput("sequential_result"), verbatimTextOutput("seqsample_result"))),
+    "Interim analysis configuration"),
+  analysis_page("Adaptive designs", "Plan an inverse-normal combination design with conditional-power resizing.", "diagram-project",
+    tagList(
+      div(class = "otd-note", p("The engine evaluates equality-null and alternative scenarios for one-sided positive normal-mean superiority with common SD and prespecified combination weights. The fixed-design alternative selector does not change this procedure.")),
+      parameter_group("Stage configuration",
+        numericInput("stage1", "First-stage total enrollment", 80, min = 4, step = 2),
+        numericInput("planned", "Initially planned total enrollment", 160, min = 8, step = 2)),
+      parameter_group("Adaptation rule",
+        numericInput("min2", "Minimum additional stage-two enrollment", 40, min = 4, step = 2),
+        numericInput("max2", "Maximum additional stage-two enrollment", 240, min = 4, step = 2),
+        numericInput("targetcp", "Target conditional power", .8, min = .01, max = .99),
+        description = "Effect, common SD, one-sided alpha, replications and seed come from the shared study settings and sequential alpha control."),
+      actions(actionButton("adaptive", "Start adaptive simulation", class = "btn-primary"))),
+    tagList(uiOutput("adaptive_summary"),
+      conditionalPanel("output.has_adaptive",
+        result_card("Rejection probabilities", "Exact binomial 95% Monte Carlo intervals", "chart-simple", plotOutput("adaptive_plot", height = "240px"))),
+      technical_details(verbatimTextOutput("adaptive_result"))),
+    "Adaptive design configuration"),
+  analysis_page("Survival studies", "Plan events and enrollment under proportional exponential hazards.", "heart-pulse",
+    tagList(
+      parameter_group("Survival assumptions",
+        numericInput("hr", "Treatment/control hazard ratio", .7, min = .01, max = .99),
+        numericInput("median", "Control median survival", 12, min = .01)),
+      parameter_group("Accrual and follow-up",
+        numericInput("accrual", "Uniform accrual duration", 18, min = .01),
+        numericInput("followup", "Additional follow-up after accrual", 12, min = .01),
+        description = "Use one time unit for all durations, such as months."),
+      parameter_group("Independent dropout",
+        numericInput("dropout", "Dropout probability", 0, min = 0, max = .99),
+        numericInput("dropouttime", "Duration defining dropout probability", 12, min = .01)),
+      parameter_group("Simulation stopping",
+        numericInput("events", "Event target (0 = administrative cutoff only)", 0, min = 0, step = 1),
         checkboxInput("survnull", "Simulate equality null (HR = 1)", FALSE),
-        actionButton("survsim", "Start survival simulation", class="btn-primary"),
-        verbatimTextOutput("survival_result"), verbatimTextOutput("survsim_result")),
-      tabPanel("Monte Carlo simulation", h3("Power and null error"),
-        conditionalPanel("input.endpoint === 'binary'",native_select("binary_test","Binary analysis (explicit choice)",c("Asymptotic score"="score","Conditional Fisher exact"="fisher")),
-          p("Fisher is an alternative simulation analysis. The fixed sample-size planner remains asymptotic; exact power must be assessed separately.")),
+        description = "Simulation stops at the event target or the administrative cap, whichever comes first. Enrollment, replications and seed are shared settings."),
+      actions(actionButton("survival", "Plan survival study", class = "btn-primary"),
+        actionButton("survsim", "Start survival simulation"))),
+    tagList(uiOutput("survival_summary"),
+      conditionalPanel("output.has_survival_plan",
+        result_card("Survival by follow-up time", "Model-implied survival under the frozen planning assumptions", "heart-pulse", plotOutput("survival_profiles", height = "255px"))),
+      technical_details(verbatimTextOutput("survival_result"), verbatimTextOutput("survsim_result"))),
+    "Survival configuration"),
+  analysis_page("Non-PH survival", "Evaluate a prespecified piecewise exponential survival profile.", "hourglass-half",
+    tagList(
+      parameter_group("Interval definitions",
+        textInput("nph_times", "Interval start times (first must be zero)", "0,6"),
+        textInput("nph_control", "Control hazard in each interval", "0.06,0.06"),
+        textInput("nph_treatment", "Treatment hazard in each interval", "0.06,0.03"),
+        description = "Comma-separated values correspond by position. The final interval is unbounded."),
+      parameter_group("Enrollment and event analysis",
+        numericInput("nph_n", "Maximum total enrollment (multiple of allocation block)", 200, min = 4),
+        numericInput("nph_events", "Final event target", 100, min = 2),
+        numericInput("nph_at", "Treatment subjects per allocation block", 1, min = 1, max = 20),
+        numericInput("nph_ac", "Control subjects per allocation block", 1, min = 1, max = 20),
+        numericInput("nph_alpha", "One-sided logrank alpha", .025, min = .001, max = .2)),
+      parameter_group("Accrual and dropout",
+        numericInput("nph_accrual", "Uniform accrual duration", 12, min = .01),
+        numericInput("nph_dropout", "Independent dropout probability", 0, min = 0, max = .99),
+        numericInput("nph_dropout_time", "Duration defining dropout probability", 12, min = .01),
+        description = "Use one time unit for all durations. Event-driven simulations have no added administrative follow-up cap."),
+      actions(actionButton("nph_simulate", "Simulate null and alternative profiles", class = "btn-primary"))),
+    tagList(
+      div(class = "otd-note", p("No single constant hazard ratio is estimated. A one-sided logrank test can have poor power under delayed or crossing effects. Rejection does not establish benefit at every time point. The engine aborts if any replication fails to reach the event target. Complete attainment is an execution requirement and cannot establish calendar feasibility.")),
+      result_card("Configured intervals", "Live hazard inputs by follow-up interval", "table", uiOutput("nonph_intervals")),
+      uiOutput("nonph_summary"),
+      conditionalPanel("output.has_nonph",
+        result_card("Survival profiles", "Model-implied curves for the frozen alternative hazard profiles", "heart-pulse", plotOutput("nonph_profiles", height = "255px"))),
+      technical_details(verbatimTextOutput("nph_result"))),
+    "Piecewise survival configuration"),
+  analysis_page("Margins and allocation", "Plan or evaluate unequal-allocation normal superiority, noninferiority and equivalence.", "scale-balanced",
+    tagList(
+      parameter_group("Scientific objective",
+        native_select("mean_hypothesis", "Scientific objective", c("Noninferiority" = "noninferiority", "Equivalence (TOST)" = "equivalence", "Superiority" = "superiority")),
+        conditionalPanel("input.mean_hypothesis !== 'equivalence'", native_select("mean_direction", "Alternative direction", c("Greater" = "greater", "Less" = "less", "Two-sided (superiority only)" = "two.sided")))),
+      parameter_group("Effect and clinical margin",
+        numericInput("mean_effect", "Assumed treatment minus control mean", 0),
+        numericInput("mean_sd", "Common SD", 1, min = .01),
+        conditionalPanel("input.mean_hypothesis === 'noninferiority'", numericInput("mean_margin", "Positive allowable loss margin", .3, min = .001)),
+        conditionalPanel("input.mean_hypothesis === 'equivalence'",
+          numericInput("mean_lower", "Lower equivalence bound", -.3), numericInput("mean_upper", "Upper equivalence bound", .3),
+          helpText("TOST requires both one-sided rejections. Alpha applies to each component. The global intersection-union level is alpha."))),
+      parameter_group("Significance and allocation",
+        numericInput("mean_alpha", "Alpha (one-sided NI/TOST; total for two-sided superiority)", .025, min = .001, max = .2),
+        numericInput("mean_power", "Target power", .8, min = .5, max = .99),
+        numericInput("mean_ratio", "Planned treatment/control ratio", 2, min = .1, max = 10)),
+      parameter_group("Explicit enrollment",
+        checkboxInput("mean_existing", "Evaluate power at explicit arm sizes instead of planning enrollment", FALSE),
+        numericInput("mean_nc", "Explicit control enrollment", 100, min = 2),
+        numericInput("mean_nt", "Explicit treatment enrollment", 200, min = 2),
+        description = "Simulations always use these explicit sizes and the shared replications and seed. Noninferiority evaluates its loss-margin null. Equivalence evaluates both boundary nulls."),
+      actions(actionButton("mean_calculate", "Calculate normal margin design", class = "btn-primary"),
+        actionButton("mean_simulate", "Simulate margin boundaries and alternative"))),
+    tagList(
+      div(class = "otd-note", p("This workflow assumes independent normal groups with a common variance. Justify clinical margins before inspecting data.")),
+      uiOutput("means_summary"),
+      conditionalPanel("output.has_means_plan",
+        result_card("Hypothesis and margin", "Assumed effect and prespecified boundary values", "bullseye", plotOutput("means_margin_plot", height = "180px"))),
+      technical_details(verbatimTextOutput("mean_result"), verbatimTextOutput("mean_mc_result"))),
+    "Normal-means configuration"),
+  analysis_page("Monte Carlo simulation", "Estimate fixed-design power or type I error with reproducible Monte Carlo runs.", "play",
+    tagList(
+      result_card("Study design", "Live fixed-design assumptions", "clipboard-check",
+        uiOutput("simulation_design"), workspace_link("Design configuration", "Edit design", glyph = "pen-to-square")),
+      parameter_group("Scenario and analysis",
         checkboxInput("null", "Equality-null scenario", TRUE),
-        actionButton("simulate", "Start fixed trial simulation", class="btn-primary"),
-        verbatimTextOutput("simulation_result"), plotOutput("simulation_plot")),
-      tabPanel("Margins and allocation",h3("Normal means: unequal allocation and margin tests"),
-        p("Independent normal groups with common variance; these settings are independent of the fixed-design sidebar. Margins must be justified clinically before seeing data."),
-        native_select("mean_hypothesis","Scientific objective",c("Noninferiority"="noninferiority","Equivalence (TOST)"="equivalence","Superiority"="superiority")),
-        numericInput("mean_effect","Assumed treatment minus control mean",0),numericInput("mean_sd","Common SD",1,min=.01),
-        conditionalPanel("input.mean_hypothesis !== 'equivalence'",native_select("mean_direction","Alternative direction",c("Greater"="greater","Less"="less","Two-sided (superiority only)"="two.sided"))),
-        conditionalPanel("input.mean_hypothesis === 'noninferiority'",numericInput("mean_margin","Positive allowable loss margin",.3,min=.001)),
-        conditionalPanel("input.mean_hypothesis === 'equivalence'",numericInput("mean_lower","Lower equivalence bound",-.3),numericInput("mean_upper","Upper equivalence bound",.3),
-          p("TOST requires both one-sided rejections. Alpha applies to each component; global intersection-union level is alpha, not twice alpha.")),
-        numericInput("mean_alpha","Alpha (one-sided NI/TOST; total for two-sided superiority)",.025,min=.001,max=.2),
-        numericInput("mean_power","Target power",.8,min=.5,max=.99),numericInput("mean_ratio","Planned treatment/control ratio",2,min=.1,max=10),
-        checkboxInput("mean_existing","Evaluate power at explicit arm sizes instead of planning enrollment",FALSE),
-        numericInput("mean_nc","Explicit control enrollment",100,min=2),numericInput("mean_nt","Explicit treatment enrollment",200,min=2),
-        actionButton("mean_calculate","Calculate normal margin design",class="btn-primary"),
-        actionButton("mean_simulate","Simulate margin boundaries and alternative"),
-        helpText("Simulation always uses the explicit arm sizes above, plus replications/seed from the sidebar. NI null is at the loss margin; equivalence evaluates both boundary nulls. It does not reuse the last planned sizes automatically."),
-        verbatimTextOutput("mean_result"),verbatimTextOutput("mean_mc_result")),
-      tabPanel("Non-PH survival",h3("Piecewise exponential survival profiles"),
-        p("Hazards depend on subject follow-up time. No single constant HR is estimated. An ordinary one-sided logrank test can have poor power under delayed or crossing effects; rejection does not imply benefit at every time."),
-        textInput("nph_times","Interval start times (first must be zero)","0,6"),
-        textInput("nph_control","Control hazard in each interval","0.06,0.06"),
-        textInput("nph_treatment","Treatment hazard in each interval","0.06,0.03"),
-        numericInput("nph_n","Maximum total enrollment (multiple of allocation block)",200,min=4),numericInput("nph_events","Final event target",100,min=2),
-        numericInput("nph_at","Treatment subjects per allocation block",1,min=1,max=20),numericInput("nph_ac","Control subjects per allocation block",1,min=1,max=20),
-        numericInput("nph_accrual","Uniform accrual duration",12,min=.01),numericInput("nph_dropout","Independent dropout probability",0,min=0,max=.99),
-        numericInput("nph_dropout_time","Duration defining dropout probability",12,min=.01),numericInput("nph_alpha","One-sided logrank alpha",.025,min=.001,max=.2),
-        p("Native rpact event-driven simulation has no additional administrative follow-up cap. If any replication cannot reach its event target, this adapter returns an error rather than omitting trials. All times use the same unit; final hazard interval is unbounded."),
-        actionButton("nph_simulate","Simulate equal-curve null and profile alternative",class="btn-primary"),verbatimTextOutput("nph_result")),
-      tabPanel("Scenario comparison", h3("Sensitivity analysis"),
-        p("Each scenario is a complete frozen project. The grid varies the current fixed-design assumptions; simulation intervals are marginal, not simultaneous."),
-        textInput("grid_effects","Effects (comma-separated)","0.3,0.5"),
-        textInput("grid_powers","Target powers (comma-separated)","0.8,0.9"),
-        checkboxInput("grid_simulate","Simulate each scenario at the sidebar enrollment",FALSE),
-        checkboxInput("grid_null","Evaluate equality null in batch simulations",TRUE),
-        p("Maximum 36 scenarios and 100,000 total replications in this app. Seeds increment from the sidebar seed. Simulation jobs can be cancelled."),
-        actionButton("compare", "Compare scenarios"),
-        div(role="region",`aria-label`="Scrollable scenario results",tabindex="0",style="overflow-x:auto;max-width:100%",tableOutput("comparison")),
-        downloadButton("comparison_csv","Export scenario CSV"),
-        downloadButton("comparison_bundle","Download complete scenario bundle")),
-      tabPanel("Projects and exports", h3("Save, replay and share"),
-        native_select("report_source", "Calculated result", c("Fixed sample size"="fixed", "Fixed power"="power", "Sequential boundaries"="seq", "Sequential enrollment"="seqsample", "Adaptive simulation"="adaptive", "Survival planning"="survival", "Fixed simulation"="sim", "Survival simulation"="survsim", "Imported project"="imported", "Example"="example", "Normal margin design"="means", "Margin simulation"="means_mc", "Non-PH survival simulation"="nonph")),
-        uiOutput("downloads"), verbatimTextOutput("snapshot"),
-        hr(), fileInput("project_file", "Open a project (.json)", accept=".json"),
-        verbatimTextOutput("import_preview"), uiOutput("project_execute")),
-      tabPanel("Scientific reporting", h3("Methodological report"),
-        p("Choose a calculated result in Projects and exports. Reports include the exact specification, methods, assumptions, package versions, seed and validation status."),
-        native_select("report_format", "Report format", c("HTML"="html", "PDF (requires LaTeX)"="pdf")),
+        conditionalPanel("input.endpoint === 'binary'",
+          native_select("binary_test", "Binary analysis (explicit choice)", c("Asymptotic score" = "score", "Conditional Fisher exact" = "fisher")),
+          helpText("Fisher is an alternative simulation analysis. Fixed sample-size planning remains asymptotic."))),
+      div(id = "simulation-controls-slot"),
+      actions(actionButton("simulate", "Start fixed trial simulation", class = "btn-primary"))),
+    tagList(uiOutput("simulation_summary"),
+      conditionalPanel("output.has_simulation_plot",
+        result_card("Rejection probability", "Exact binomial 95% Monte Carlo interval", "chart-simple", plotOutput("simulation_plot", height = "245px"))),
+      technical_details(verbatimTextOutput("simulation_result"))),
+    "Simulation configuration", "Simulation results"),
+  analysis_page("Scenario comparison", "Compare frozen designs over the existing effect and target-power grid.", "chart-column",
+    tagList(
+      parameter_group("Scenario grid",
+        textInput("grid_effects", "Effects (comma-separated)", "0.3,0.5"),
+        textInput("grid_powers", "Target powers (comma-separated)", "0.8,0.9")),
+      parameter_group("Simulation options",
+        checkboxInput("grid_simulate", "Simulate each scenario at the configured enrollment", FALSE),
+        checkboxInput("grid_null", "Evaluate equality null in batch simulations", TRUE),
+        description = "Maximum 36 scenarios and 100,000 total replications. Binary batches use the uncorrected score test. Standalone Fisher selection does not apply."),
+      uiOutput("scenario_count"),
+      actions(actionButton("compare", "Compare scenarios", class = "btn-primary"))),
+    tagList(
+      div(class = "otd-note", p("Each scenario preserves its exact assumptions. Monte Carlo intervals are marginal and provide no simultaneous coverage claim.")),
+      uiOutput("comparison_empty"),
+      conditionalPanel("output.has_scenario_power",
+        result_card("Achieved power by scenario", "Dashed lines mark each panel’s target", "chart-simple", plotOutput("scenario_power_plot", height = "240px"))),
+      conditionalPanel("output.has_scenario_heatmap",
+        result_card("Sensitivity plot", "Required enrollment or simulated alternative rejection with marginal intervals", "chart-column", plotOutput("scenario_heatmap", height = "285px"))),
+      conditionalPanel("output.has_comparison",
+        result_card("Comparison table", "Engine, method and results for each scenario", "table",
+          div(role = "region", `aria-label` = "Scrollable scenario results", tabindex = "0", class = "otd-table-wrap", tableOutput("comparison")),
+          actions(downloadButton("comparison_csv", "Export scenario CSV"),
+            downloadButton("comparison_bundle", "Download complete scenario bundle"))))),
+    "Comparison configuration"),
+  analysis_page("Projects and exports", "Open and replay a portable project or export a frozen result.", "folder",
+    tagList(
+      result_card("Open a saved project", "Replay a portable OpenTrialDesign JSON file", "folder-open",
+        fileInput("project_file", "Open a project (.json)", accept = ".json"), uiOutput("project_execute")),
+      result_card("Select result", "The selection also applies to scientific reporting", "file-lines",
+        report_source_home, uiOutput("downloads"))),
+    tagList(
+      result_card("Project information", "Opened project and selected result metadata", "clipboard-check", uiOutput("project_metadata")),
+      technical_details(tags$h3("Selected result snapshot"), verbatimTextOutput("snapshot"),
+        tags$h3("Opened project"), verbatimTextOutput("import_preview"))),
+    "Project controls", "Project record"),
+  analysis_page("Scientific reporting", "Generate a methodological report from an existing frozen result.", "file-lines",
+    tagList(
+      result_card("Report configuration", "Choose a calculated result and an available format", "sliders",
+        div(id = "report-source-slot"),
+        native_select("report_format", "Report format", c("HTML" = "html", "PDF (requires LaTeX)" = "pdf")),
         uiOutput("report_download"), textOutput("report_help")),
-      tabPanel("Example library", h3("Version-1 example catalog"),
-        native_select("example", "Scientific example", sprintf("TD-%03d",1:30)),
-        actionButton("runexample", "Execute example"), verbatimTextOutput("example_assumptions"), verbatimTextOutput("example_result")),
-      tabPanel("User guide", h3("From assumptions to an auditable result"),
-        tags$ol(tags$li("Configure the endpoint, effect direction, alpha and target power."),
+      workspace_link("Projects and exports", "Open project exports", glyph = "folder")),
+    tagList(
+      result_card("Report contents", "The existing generator includes the following sections", "list",
+        tags$ul(class = "otd-guide-list",
+          tags$li("Design and numerical results"),
+          tags$li("Statistical specification"),
+          tags$li("Method, assumptions, validation status and software versions"),
+          tags$li("Rendering environment and replay project"))),
+      result_card("Selected analysis", "Scientific summary of the frozen result", "clipboard-check", uiOutput("report_summary"))),
+    "Reporting controls", "Report overview"),
+  analysis_page("Example library", "Search the version-1 catalog and execute a reproducible example.", "book-open",
+    tagList(
+      result_card("Find an example", "Search the catalog by identifier, title or assumptions", "magnifying-glass",
+        textInput("example_search", "Search examples", placeholder = "Normal, survival, TD-001"),
+        native_select("example", "Scientific example", sprintf("TD-%03d", 1:30)),
+        actionButton("runexample", "Execute example", class = "btn-primary")),
+      result_card("Selected example", "Documentation supplied with the catalog", "clipboard-check", uiOutput("catalog_selection"))),
+    tagList(
+      result_card("Catalog", "Version-1 workflows and assumptions", "table", uiOutput("catalog_table")),
+      uiOutput("example_summary"),
+      technical_details(tags$h3("Example assumptions"), verbatimTextOutput("example_assumptions"),
+        tags$h3("Example output"), verbatimTextOutput("example_result"))),
+    "Example controls", "Example library and results"),
+  analysis_page("User guide", "Follow a study from scientific assumptions through reproducible reporting.", "circle-question",
+    tagList(
+      result_card("Workflow", "A practical order for designing and reviewing a study", "list",
+        tags$ol(class = "otd-guide-list",
+          tags$li("Define the endpoint, effect, direction, alpha and target power."),
           tags$li("Calculate enrollment and inspect achieved analytical power."),
-          tags$li("Simulate both the alternative and the appropriate equality null; inspect Monte Carlo uncertainty."),
-          tags$li("Save the JSON project and download a reproducibility bundle or methodological report.")),
-        p("Sequential alpha is one-sided. Binding futility must be followed. Adaptive resizing uses the inverse-normal procedure, not an ordinary pooled test. Survival assumes proportional exponential hazards and independent censoring."),
-        downloadButton("guide", "Download full user guide"),
-        h4("Runtime capabilities"), div(style="overflow-x:auto;max-width:100%",tableOutput("capabilities")))
-    )))
+          tags$li("Simulate under the named alternative and the appropriate null."),
+          tags$li("Review Monte Carlo uncertainty and save the exact project."),
+          tags$li("Export results, the reproducibility bundle or a methodological report.")),
+        downloadButton("guide", "Download full user guide"))),
+    tagList(
+      result_card("Methods and interpretation", "Scientific boundaries for supported workflows", "book-open",
+        tags$dl(class = "otd-guide-topics",
+          tags$dt("Fixed and binary designs"), tags$dd("Fixed design assumes equal allocation. Binary sample-size planning is asymptotic. Review sparse counts and select the simulation analysis explicitly."),
+          tags$dt("Sequential and adaptive designs"), tags$dd("Sequential alpha is one-sided and binding futility must be followed. Adaptive resizing uses the prespecified inverse-normal procedure."),
+          tags$dt("Survival and clinical margins"), tags$dd("Proportional-hazards planning assumes exponential survival and independent censoring. Non-PH logrank rejection does not establish benefit at every time. Justify clinical margins in advance."),
+          tags$dt("Reproducibility and validation"), tags$dd("Freeze the specification, record the seed and software versions, and replay the saved project. A successful calculation does not establish independent scientific validation."))),
+      result_card("Runtime capabilities", "Engines and report renderers available in this installation", "gear",
+        div(class = "otd-table-wrap", tableOutput("capabilities")))),
+    "Guide and documentation", "Scientific reference")
 )
+
+ui <- fluidPage(title = "OpenTrialDesign — Clinical trial design and simulation", lang = "en",
+  tags$head(
+    tags$link(rel = "stylesheet", href = "workspace.css"),
+    tags$script(src = "workspace.js", defer = NA)),
+  tags$a(href = "#main-content", class = "skip-link", "Skip to main content"),
+  div(id = "otd-shell",
+    tags$aside(id = "sidebar", `aria-label` = "Workspace navigation",
+      div(class = "otd-brand",
+        div(class = "otd-mark", `aria-hidden` = "true", span(), span(), span()),
+        div(class = "otd-brand-name", strong("OpenTrialDesign"),
+          shiny::tags$small("Clinical trial design & simulation")),
+        tags$button(id = "sidebar-close", type = "button", class = "otd-icon-button",
+          `aria-label` = "Close navigation", decorative_icon("xmark"))),
+      tags$nav(id = "sidebar-nav", `aria-label` = "Modules"),
+      div(id = "sidebar-labels", hidden = NA,
+        lapply(names(nav_groups), function(group) {
+          div(`data-group` = group, lapply(names(nav_groups[[group]]), function(page) {
+            span(`data-page` = page, decorative_icon(nav_groups[[group]][[page]]))
+          }))
+        }))),
+    div(id = "sidebar-backdrop", `aria-hidden` = "true"),
+    div(id = "otd-workspace",
+      tags$header(class = "otd-toolbar",
+        tags$button(type = "button", id = "sidebar-toggle", class = "otd-icon-button",
+          `aria-label` = "Toggle navigation", `aria-controls` = "sidebar", `aria-expanded` = "false",
+          decorative_icon("bars")),
+        workspace_link("Projects and exports", span(class = "otd-project-label", "Project"),
+          textOutput("header_project", inline = TRUE), decorative_icon("chevron-right"), glyph = "folder"),
+        div(class = "otd-toolbar-right",
+          div(class = "otd-status", role = "status", `aria-live` = "polite", `aria-atomic` = "true",
+            uiOutput("job_status_icon", inline = TRUE), strong("Simulation"),
+            textOutput("job_status", inline = TRUE)),
+          div(class = "otd-cancel-slot",
+            conditionalPanel("output.job_active", actionButton("cancel", NULL, icon = decorative_icon("stop"),
+              class = "otd-icon-button otd-cancel", `aria-label` = "Cancel active simulation",
+              title = "Cancel active simulation"))),
+          tags$button(type = "button", id = "settings-toggle", class = "otd-icon-button",
+            `aria-label` = "Study and simulation settings", title = "Study and simulation settings",
+            `aria-controls` = "shared-settings", `aria-expanded` = "false", decorative_icon("sliders")),
+          workspace_link("User guide", NULL, glyph = "circle-question",
+            `aria-label` = "User guide", title = "User guide"))),
+      tags$main(id = "main-content", tabindex = "-1",
+        settings_panel,
+        uiOutput("binary_guidance"),
+        tags$details(id = "scientific-contract", class = "otd-card otd-disclosure",
+          tags$summary(decorative_icon("clipboard-check"), "Review scientific assumptions"),
+          uiOutput("scientific_review")),
+        workspace))))
+
+print_technical <- function(x) {
+  withr::local_options(list(digits = 17))
+  print(req(x))
+}
+
+number_label <- function(x) format(x, big.mark = ",", trim = TRUE, scientific = FALSE)
+percent_label <- function(x) paste0(number_label(signif(100 * x, 4)), "%")
+
+fixed_hypothesis <- function(alternative) {
+  switch(alternative, two.sided = "two-sided", greater = "one-sided (treatment greater)",
+    less = "one-sided (treatment less)")
+}
+
+fixed_inputs_changed <- function(parameters, enrollment, plan, evaluation) {
+  fields <- c("endpoint", "effect", "alpha", "power", "alternative",
+    if (plan$specification$endpoint == "normal") "sd" else "p_control")
+  differs <- function(x, y) !isTRUE(all.equal(x, y, tolerance = 0))
+  differs(parameters[fields], plan$specification[fields]) ||
+    (!is.null(evaluation) && differs(enrollment, evaluation$data$n_per_arm))
+}
+
+fixed_kpi <- function(label, value, glyph, palette) {
+  div(class = "otd-card otd-sample-kpi",
+    span(class = paste("otd-metric-icon", palette), decorative_icon(glyph)),
+    div(span(class = "otd-metric-label", label), strong(class = "otd-metric-value", value)))
+}
+
+calculation_issue <- function(message, title = "Calculation could not be completed") {
+  div(class = "otd-calculation-issue", role = "alert", strong(title), p(message))
+}
+
+scientific_table <- function(data, label) {
+  headings <- tools::toTitleCase(gsub("_", " ", names(data), fixed = TRUE))
+  div(class = "otd-table-wrap", role = "region", `aria-label` = label, tabindex = "0",
+    tags$table(class = "table",
+      tags$thead(tags$tr(lapply(headings, function(column) tags$th(scope = "col", column)))),
+      tags$tbody(lapply(seq_len(nrow(data)), function(i) {
+        tags$tr(lapply(data, function(column) tags$td(as.character(column[[i]]))))
+      }))))
+}
+
+fixed_power_plot <- function(plan) {
+  spec <- plan$specification
+  n <- plan$data$n_per_arm
+  sizes <- unique(sort(c(n, round(seq(max(2, n * 0.3),
+    min(.Machine$integer.max - 1, n * 1.65), length.out = 31)))))
+  curve <- data.frame(total = 2 * sizes,
+    power = vapply(sizes, function(size) trial_power(spec, size)$data$power, numeric(1)))
+  mark <- data.frame(total = plan$data$n_total, power = plan$data$achieved_power)
+  ggplot2::ggplot(curve, ggplot2::aes(x = .data$total, y = .data$power)) +
+    ggplot2::geom_area(fill = "#DEF4F4") +
+    ggplot2::geom_hline(yintercept = spec$power, colour = "#687B91", linetype = "dashed") +
+    ggplot2::annotate("segment", x = mark$total, xend = mark$total, y = 0, yend = mark$power,
+      colour = "#687B91", linetype = "dashed") +
+    ggplot2::geom_line(colour = "#008C95", linewidth = 1) +
+    ggplot2::geom_point(data = mark, colour = "#006D75", size = 3, stroke = 1) +
+    ggplot2::scale_x_continuous(labels = number_label) +
+    ggplot2::scale_y_continuous(limits = c(0, 1), breaks = seq(0, 1, .2),
+      labels = percent_label, expand = ggplot2::expansion(mult = c(0, .03))) +
+    ggplot2::labs(x = "Total sample size (N)", y = "Power") +
+    ggplot2::theme_minimal(base_size = 12) +
+    ggplot2::theme(
+      panel.grid.minor = ggplot2::element_blank(),
+      panel.grid.major.x = ggplot2::element_blank(),
+      panel.grid.major.y = ggplot2::element_line(colour = "#E8EDF3"),
+      axis.title = ggplot2::element_text(colour = "#102A43"),
+      axis.text = ggplot2::element_text(colour = "#465D73"),
+      plot.margin = ggplot2::margin(8, 12, 4, 4))
+}
+
+fixed_power_alt <- function(plan) {
+  paste("Analytical power rises with enrollment. The minimum total sample size is",
+    number_label(plan$data$n_total), "with achieved power",
+    percent_label(plan$data$achieved_power), "against a target of",
+    percent_label(plan$specification$power))
+}
+
+analysis_theme <- function() {
+  ggplot2::theme_minimal(base_size = 12) +
+    ggplot2::theme(panel.grid.minor = ggplot2::element_blank(),
+      axis.text = ggplot2::element_text(colour = "#465D73"),
+      axis.title = ggplot2::element_text(colour = "#102A43"),
+      legend.position = "bottom")
+}
+
+summary_rows <- function(fields, label) {
+  div(class = "otd-table-wrap",
+    tags$table(class = "table otd-assumptions", `aria-label` = label,
+      tags$tbody(lapply(names(fields), function(name) {
+        tags$tr(tags$th(scope = "row", name), tags$td(fields[[name]]))
+      }))))
+}
+
+fixed_design_summary <- function(spec) {
+  c("Endpoint" = if (spec$endpoint == "normal") "Normal mean" else "Binary response",
+    "Treatment minus control effect" = number_label(spec$effect),
+    if (spec$endpoint == "normal") c("Common standard deviation" = number_label(spec$sd))
+    else c("Control response probability" = number_label(spec$p_control)),
+    "Hypothesis" = fixed_hypothesis(spec$alternative),
+    "Design" = "Fixed, parallel-group superiority",
+    "Allocation" = "1:1",
+    "Total alpha" = number_label(spec$alpha),
+    "Target power" = percent_label(spec$power))
+}
+
+snapshot_status <- function(stale) {
+  div(class = "otd-result-state", role = "status",
+    if (stale) span(class = "otd-state-pill is-stale", decorative_icon("clock"), "Outdated")
+    else span(class = "otd-state-pill is-ready", decorative_icon("check"), "Calculated"),
+    if (stale) "Inputs have changed. Rerun the analysis to refresh this result."
+    else "Frozen analysis result.")
+}
+
+project_changed <- function(saved, live) {
+  if (is.null(saved)) return(FALSE)
+  live <- tryCatch(live, error = function(e) NULL)
+  if (is.null(live) || !identical(saved$workflow, live$workflow)) return(TRUE)
+  keys <- names(saved$parameters)
+  if (startsWith(saved$workflow, "fixed_")) {
+    keys <- setdiff(keys, if (saved$parameters$endpoint == "normal") "p_control" else "sd")
+    if (saved$parameters$endpoint == "normal") keys <- setdiff(keys, "binary_test")
+  }
+  if (saved$workflow %in% c("means_design", "means_simulation")) {
+    inactive <- switch(saved$parameters$hypothesis, superiority = c("margin", "lower", "upper"),
+      noninferiority = c("lower", "upper"), equivalence = "margin")
+    keys <- setdiff(keys, inactive)
+  }
+  !isTRUE(all.equal(saved$parameters[keys], live$parameters[keys], tolerance = 0))
+}
+
+stage_spending <- function(result) {
+  info <- result$data$boundaries$information
+  native <- result$data$native
+  spent <- if (result$specification$engine == "gsDesign") {
+    cumsum(native$upper$spend)
+  } else native$alphaSpent
+  if (length(spent) != length(info) || !all(is.finite(spent))) return(NULL)
+  data.frame(information = info, alpha = spent)
+}
+
+survival_profile_data <- function(starts, control, treatment, horizon) {
+  time <- sort(unique(c(seq(0, horizon, length.out = 140), starts)))
+  interval <- findInterval(time, starts)
+  cumulative <- function(hazard) {
+    previous <- c(0, cumsum(diff(starts) * head(hazard, -1)))
+    previous[interval] + hazard[interval] * (time - starts[interval])
+  }
+  rbind(data.frame(time = time, survival = exp(-cumulative(control)), arm = "Control"),
+    data.frame(time = time, survival = exp(-cumulative(treatment)), arm = "Treatment"))
+}
+
+survival_profile_plot <- function(data) {
+  ggplot2::ggplot(data, ggplot2::aes(x = .data$time, y = .data$survival, colour = .data$arm)) +
+    ggplot2::geom_line(linewidth = 1) +
+    ggplot2::scale_colour_manual(values = c(Control = "#4b6178", Treatment = "#008c95")) +
+    ggplot2::scale_y_continuous(labels = percent_label, limits = c(0, 1)) +
+    ggplot2::labs(x = "Follow-up time (study units)", y = "Survival probability", colour = NULL) +
+    analysis_theme()
+}
+
+scenario_plot_data <- function(batch) {
+  rows <- lapply(names(batch$data$results), function(id) {
+    result <- batch$data$results[[id]]
+    params <- batch$data$projects[[id]]$parameters
+    metrics <- if (result$project$workflow == "fixed_simulation") {
+      c("Rejection probability (%)" = 100 * result$data$estimate)
+    } else c("Total required enrollment" = result$data$n_total, "Achieved power (%)" = 100 * result$data$achieved_power)
+    data.frame(effect = params$effect, target = params$power, metric = names(metrics),
+      value = unname(metrics),
+      lower = if (is.null(result$data$lower)) NA_real_ else result$data$lower,
+      upper = if (is.null(result$data$upper)) NA_real_ else result$data$upper)
+  })
+  do.call(rbind, rows)
+}
+
 server <- function(input, output, session) {
   safe <- function(expr) tryCatch(expr, error=function(e) validate(shiny::need(FALSE,conditionMessage(e))))
   value <- function(x, default) if (is.null(x)) default else x
@@ -177,6 +673,31 @@ server <- function(input, output, session) {
       nsim=value(input$nsim,1000),seed=value(input$seed,2026)),"Non-PH survival profiles")
   })
   make_project <- function(workflow, parameters, title) trial_project(workflow,parameters,title)
+  boundary_project <- reactive(make_project("sequential_design",
+    c(list(engine = value(input$engine, "gsDesign")), seq_parameters()), "Sequential boundaries"))
+  sequential_enrollment_project <- reactive(make_project("sequential_means",
+    c(list(effect = value(input$effect, .5), sd = value(input$sd, 1)), seq_parameters()), "Sequential enrollment"))
+  adaptive_project <- reactive({
+    if (value(input$endpoint, "normal") != "normal") stop("Adaptive means simulation requires the Normal mean endpoint.")
+    make_project("adaptive_simulation", list(effect = value(input$effect, .5),
+      sd = value(input$sd, 1), stage1 = value(input$stage1, 80), planned_total = value(input$planned, 160),
+      min_stage2 = value(input$min2, 40), max_stage2 = value(input$max2, 240), target_cp = value(input$targetcp, .8),
+      alpha = value(input$gsalpha, .025), power = value(input$power, .8), nsim = value(input$nsim, 1000),
+      seed = value(input$seed, 2026)), "Adaptive inverse-normal simulation")
+  })
+  survival_plan_project <- reactive(make_project("survival_design",
+    c(survival_parameters(), list(power = value(input$power, .8))), "Survival planning"))
+  survival_sim_project <- reactive(make_project("survival_simulation", c(survival_parameters(),
+    list(n_per_arm = value(input$n, 64), events = if (value(input$events, 0) == 0) NULL else input$events,
+      nsim = value(input$nsim, 1000), seed = value(input$seed, 2026), null = value(input$survnull, FALSE))),
+    "Survival Monte Carlo"))
+  fixed_sim_project <- reactive(make_project("fixed_simulation", c(fixed_parameters(),
+    list(n_per_arm = value(input$n, 64), nsim = value(input$nsim, 1000), seed = value(input$seed, 2026),
+      null = value(input$null, TRUE), binary_test = if (value(input$endpoint, "normal") == "binary")
+        value(input$binary_test, "score") else "score")), "Fixed trial Monte Carlo"))
+  example_project <- reactive(make_project("example", list(id = input$example,
+    nsim = value(input$nsim, 1000), seed = value(input$seed, 2026)), paste("Example", input$example)))
+
   planning<-reactiveValues(fixed=NULL,power=NULL,seq=NULL,seqsample=NULL,survival=NULL,comparison=NULL,means=NULL)
   planning_errors<-reactiveValues()
   eager<-function(key,expression)tryCatch({
@@ -193,14 +714,13 @@ server <- function(input, output, session) {
     eager("fixed",execute_project(make_project("fixed_sample_size",parameters,"Fixed trial sample size")))
     eager("power",execute_project(make_project("fixed_power",c(parameters,list(n_per_arm=n)),"Fixed trial power")))
   })
-  observeEvent(input$sequential,eager("seq",execute_project(make_project("sequential_design",
-    c(list(engine=value(input$engine,"gsDesign")),seq_parameters()),"Sequential boundaries"))))
-  observeEvent(input$seqsample,eager("seqsample",{
-    validate(shiny::need(value(input$endpoint,"normal")=="normal","Integer mean enrollment requires the Normal mean endpoint."))
-    execute_project(make_project("sequential_means",c(list(effect=value(input$effect,.5),sd=value(input$sd,1)),seq_parameters()),"Sequential enrollment"))
+  observeEvent(input$sequential, eager("seq", execute_project(boundary_project())))
+  observeEvent(input$seqsample, eager("seqsample", {
+    validate(shiny::need(value(input$endpoint, "normal") == "normal",
+      "Integer mean enrollment requires the Normal mean endpoint."))
+    execute_project(sequential_enrollment_project())
   }))
-  observeEvent(input$survival,eager("survival",execute_project(make_project("survival_design",
-    c(survival_parameters(),list(power=value(input$power,.8))),"Survival planning"))))
+  observeEvent(input$survival, eager("survival", execute_project(survival_plan_project())))
   results <- reactiveValues(sim=NULL,adaptive=NULL,survsim=NULL,imported=NULL,example=NULL,means_mc=NULL,nonph=NULL)
   active_job <- reactiveVal(NULL); job_message <- reactiveVal("Idle")
   launch_body <- function(project, destination) {
@@ -223,9 +743,13 @@ server <- function(input, output, session) {
     status <- simulation_status(current$handle)
     if(status$state=="running") return(invisible(NULL))
     if(status$state=="completed") {
-      if(current$destination=="batch")batch(collect_simulation(current$handle)) else
-        results[[current$destination]] <- collect_simulation(current$handle)
-      job_message(paste("Completed:",current$handle$project$title))
+      if (current$destination == "imported" && !identical(current$handle$project, opened())) {
+        job_message(paste("Completed:", current$handle$project$title, "(opened project changed)"))
+      } else {
+        answer <- collect_simulation(current$handle)
+        if (current$destination == "batch") batch(answer) else results[[current$destination]] <- answer
+        job_message(paste("Completed:", current$handle$project$title))
+      }
     } else job_message(paste(status$state,value(status$message,"")))
     active_job(NULL)
   }
@@ -235,23 +759,15 @@ server <- function(input, output, session) {
       error=function(e){job_message(paste("Cancellation failed:",conditionMessage(e)));showNotification(conditionMessage(e),type="error")})
   })
   session$onSessionEnded(function(){current<-isolate(active_job());if(!is.null(current))cancel_simulation(current$handle)})
-  observeEvent(input$simulate,launch(make_project("fixed_simulation",c(fixed_parameters(),
-    list(n_per_arm=value(input$n,64),nsim=value(input$nsim,1000),seed=value(input$seed,2026),null=value(input$null,TRUE),binary_test=if(value(input$endpoint,"normal")=="binary")value(input$binary_test,"score") else "score")),"Fixed trial Monte Carlo"),"sim"))
-  observeEvent(input$adaptive,launch({
-    if(value(input$endpoint,"normal")!="normal")stop("Adaptive means simulation requires the Normal mean endpoint.")
-    make_project("adaptive_simulation",list(effect=value(input$effect,.5),
-    sd=value(input$sd,1),stage1=value(input$stage1,80),planned_total=value(input$planned,160),
-    min_stage2=value(input$min2,40),max_stage2=value(input$max2,240),target_cp=value(input$targetcp,.8),
-    alpha=value(input$gsalpha,.025),power=value(input$power,.8),nsim=value(input$nsim,1000),seed=value(input$seed,2026)),"Adaptive inverse-normal simulation")},"adaptive"))
-  observeEvent(input$survsim,launch(make_project("survival_simulation",c(survival_parameters(),
-    list(n_per_arm=value(input$n,64),events=if(value(input$events,0)==0)NULL else input$events,
-      nsim=value(input$nsim,1000),seed=value(input$seed,2026),null=value(input$survnull,FALSE))),"Survival Monte Carlo"),"survsim"))
+  observeEvent(input$simulate, launch(fixed_sim_project(), "sim"))
+  observeEvent(input$adaptive, launch(adaptive_project(), "adaptive"))
+  observeEvent(input$survsim, launch(survival_sim_project(), "survsim"))
   observeEvent(input$mean_calculate,eager("means",execute_project(mean_plan())))
   observeEvent(input$mean_simulate,launch(mean_mc(),"means_mc"))
   observeEvent(input$nph_simulate,launch(nph_project(),"nonph"))
-  output$mean_result<-renderPrint(planned("means"))
-  output$mean_mc_result<-renderPrint({req(results$means_mc);print(results$means_mc)})
-  output$nph_result<-renderPrint({req(results$nonph);print(results$nonph)})
+  output$mean_result<-renderPrint(print_technical(planned("means")))
+  output$mean_mc_result<-renderPrint(print_technical(results$means_mc))
+  output$nph_result<-renderPrint(print_technical(results$nonph))
   sim<-reactive(results$sim);adaptive<-reactive(results$adaptive);survsim<-reactive(results$survsim)
   batch<-reactiveVal(NULL)
   comparison<-reactive({x<-batch();if(is.null(x))return(NULL);x$data$summary})
@@ -279,31 +795,499 @@ server <- function(input, output, session) {
   output$comparison_csv<-downloadHandler(filename=function()"OpenTrialDesign-scenarios.csv",content=function(file){
     req(batch());utils::write.csv(batch()$data$summary,file,row.names=FALSE)})
   output$comparison_bundle<-downloadHandler(filename=function()"OpenTrialDesign-scenarios.zip",content=function(file){req(batch());export_bundle(batch(),file,include_report=FALSE)})
-  observeEvent(input$runexample,launch(make_project("example",list(id=input$example,
-    nsim=value(input$nsim,1000),seed=value(input$seed,2026)),paste("Example",input$example)),"example"))
+  observeEvent(input$runexample, launch(example_project(), "example"))
   example<-reactive(results$example)
   opened<-reactiveVal(NULL); import_error<-reactiveVal(NULL)
   observeEvent(input$project_file,{
-    tryCatch({p<-read_project(input$project_file$datapath);opened(p);import_error(NULL)},
-      error=function(e){opened(NULL);import_error(conditionMessage(e));showNotification(conditionMessage(e),type="error")})
+    tryCatch({
+      project <- read_project(input$project_file$datapath)
+      if (!identical(project, opened())) results$imported <- NULL
+      opened(project)
+      import_error(NULL)
+    }, error = function(e) {
+      opened(NULL)
+      results$imported <- NULL
+      import_error(conditionMessage(e))
+      showNotification(conditionMessage(e), type = "error")
+    })
   })
   observeEvent(input$runproject,{
     req(opened());p<-opened()
     if(p$workflow %in% c("fixed_simulation","adaptive_simulation","survival_simulation","example","means_simulation","nonph_simulation"))launch(p,"imported")
     else tryCatch({results$imported<-execute_project(p)},error=function(e)showNotification(conditionMessage(e),type="error"))
   })
-  selected<-reactive(switch(value(input$report_source,"fixed"),fixed=fixed(),power=power_result(),
-    seq=seq(),seqsample=seqsample(),adaptive=adaptive(),survival=surv(),sim=sim(),survsim=survsim(),imported=results$imported,example=example(),means=planned("means"),means_mc=results$means_mc,nonph=results$nonph))
+  selected <- reactive(switch(value(input$report_source, "fixed"),
+    fixed = planning$fixed, power = planning$power, seq = planning$seq, seqsample = planning$seqsample,
+    adaptive = adaptive(), survival = planning$survival, sim = sim(), survsim = survsim(),
+    imported = if (identical(results$imported$project, opened())) results$imported,
+    example = example(), means = planning$means, means_mc = results$means_mc, nonph = results$nonph))
+  dashboard_plan <- reactive(safe(sample_size(specification())))
+
+  metric_value <- function(value, description) {
+    tagList(span(class = "otd-metric-value", value), span(class = "otd-muted", description))
+  }
+  current_project <- reactive(opened())
+  output$header_project <- renderText("Working design")
+  output$dashboard_project <- renderUI(metric_value("Working design", "Live configuration"))
+
+  output$dashboard_design <- renderUI({
+    spec <- tryCatch(specification(), shiny.silent.error = function(e) NULL)
+    if (is.null(spec)) return(metric_value("Needs review", "Check design assumptions"))
+    metric_value("Configured", "Two-arm, equal allocation")
+  })
+  output$dashboard_sample <- renderUI({
+    plan <- tryCatch(dashboard_plan(), shiny.silent.error = function(e) NULL)
+    if (is.null(plan)) return(metric_value("Unavailable", "Check design assumptions"))
+    metric_value(paste("N =", number_label(plan$data$n_total)),
+      paste(number_label(plan$data$n_per_arm), "per arm · live estimate"))
+  })
+  output$job_active <- reactive(!is.null(active_job()))
+  outputOptions(output, "job_active", suspendWhenHidden = FALSE)
+  output$dashboard_simulation <- renderUI({
+    message <- job_message()
+    if (identical(message, "Idle")) return(metric_value("Idle", "No active job"))
+    state <- sub("[: ].*$", "", message)
+    detail <- trimws(sub("^[^: ]+[: ]*", "", message))
+    metric_value(tools::toTitleCase(state), if (nzchar(detail)) detail else "Most recent job")
+  })
+
+  output$dashboard_overview <- renderUI(summary_rows(fixed_design_summary(specification()), "Live study design"))
+  output$dashboard_arm <- renderUI({
+    plan <- tryCatch(dashboard_plan(), shiny.silent.error = function(e) NULL)
+    if (is.null(plan)) metric_value("Unavailable", "Check design assumptions")
+    else metric_value(number_label(plan$data$n_per_arm), "Live estimate")
+  })
+  output$dashboard_target <- renderUI({
+    spec <- tryCatch(specification(), shiny.silent.error = function(e) NULL)
+    if (is.null(spec)) metric_value("Unavailable", "Check design assumptions")
+    else metric_value(percent_label(spec$power), "Live target")
+  })
+  output$dashboard_achieved <- renderUI({
+    plan <- tryCatch(dashboard_plan(), shiny.silent.error = function(e) NULL)
+    if (is.null(plan)) metric_value("Unavailable", "Check design assumptions")
+    else metric_value(percent_label(plan$data$achieved_power), "At the live enrollment estimate")
+  })
+
+  output$dashboard_power <- renderPlot(fixed_power_plot(dashboard_plan()),
+    alt = function() fixed_power_alt(dashboard_plan()), execOnResize = TRUE)
+
+  output$has_fixed_plan <- reactive(!is.null(planning$fixed))
+  outputOptions(output, "has_fixed_plan", suspendWhenHidden = FALSE)
+
+  output$fixed_result_summary <- renderUI({
+    plan <- planning$fixed
+    evaluation <- planning$power
+    failure <- planning_errors$fixed
+    evaluation_failure <- planning_errors$power
+    if (is.null(plan)) {
+      return(tagList(
+        if (!is.null(failure)) calculation_issue(failure),
+        empty_result("No sample size calculation yet",
+          "Set the study parameters and select Calculate design to see the required enrollment and power.")))
+    }
+
+    spec <- plan$specification
+    stale <- fixed_inputs_changed(fixed_parameters(), value(input$n, 64), plan, evaluation)
+    alternative <- fixed_hypothesis(spec$alternative)
+    endpoint <- if (spec$endpoint == "normal") "mean difference" else "response probability difference"
+    tagList(
+      div(class = "otd-result-state", role = "status",
+        if (stale) span(class = "otd-state-pill is-stale", decorative_icon("clock"), "Outdated")
+        else span(class = "otd-state-pill is-ready", decorative_icon("check"), "Calculated"),
+        if (stale) "Inputs have changed. Calculate design to refresh these frozen results."
+        else "Frozen results from the last successful calculation."),
+      if (!is.null(failure)) calculation_issue(failure),
+      div(class = "otd-sample-metrics",
+        fixed_kpi("Total required sample size", number_label(plan$data$n_total), "users", "blue"),
+        fixed_kpi("Required participants per arm", number_label(plan$data$n_per_arm), "user-group", "teal"),
+        fixed_kpi("Achieved power", percent_label(plan$data$achieved_power), "chart-simple", "green"),
+        fixed_kpi("Target power", percent_label(spec$power), "bullseye", "violet")),
+      div(class = "otd-interpretation",
+        tags$h3("Interpretation"),
+        p(paste0("With ", number_label(plan$data$n_per_arm), " participants per arm, the ",
+          alternative, " test has ", percent_label(plan$data$achieved_power),
+          " analytical power to detect the assumed ", endpoint, " of ",
+          number_label(spec$effect), " at α = ", number_label(spec$alpha), ".")),
+        if (spec$endpoint == "binary")
+          p("Power uses the asymptotic normal approximation without a continuity correction.",
+            if (isTRUE(plan$diagnostics$sparse)) "Expected counts at the calculated enrollment are sparse. See the frozen diagnostics in Technical details."),
+        if (!is.null(evaluation_failure)) {
+          calculation_issue(evaluation_failure, "Power at configured enrollment")
+        } else if (!is.null(evaluation)) {
+          p(class = "otd-evaluated-power",
+            strong("Power at configured enrollment"),
+            paste0(percent_label(evaluation$data$power), " with ",
+              number_label(evaluation$data$n_per_arm), " participants per arm."))
+        }))
+  })
+
+  output$fixed_method <- renderUI({
+    plan <- planning$fixed
+    if (is.null(plan)) return(helpText("Calculate the design to see its method, assumptions and full-precision values."))
+    spec <- plan$specification
+    evaluation <- planning$power
+    numbers <- c("Required participants per arm" = plan$data$n_per_arm,
+      "Total required sample size" = plan$data$n_total,
+      "Continuous enrollment solution per arm" = plan$data$unrounded_n_per_arm,
+      "Achieved power" = plan$data$achieved_power, "Target power" = spec$power,
+      "Total alpha" = spec$alpha, "Treatment minus control effect" = spec$effect,
+      if (spec$endpoint == "normal") c("Common standard deviation" = spec$sd)
+      else c("Control response probability" = spec$p_control))
+    if (!is.null(evaluation) && is.null(planning_errors$power)) {
+      numbers <- c(numbers, "Configured participants per arm" = evaluation$data$n_per_arm,
+        "Power at configured enrollment" = evaluation$data$power)
+    }
+    tagList(
+      tags$h3("Method and assumptions"),
+      p(paste(plan$provenance$method, "·", paste(plan$provenance$engine, collapse = ", "))),
+      p(paste("Hypothesis", fixed_hypothesis(spec$alternative), sep = " — ")),
+      tags$ul(lapply(plan$provenance$assumptions, tags$li)),
+      p(class = "otd-field-help", paste("Validation", plan$provenance$validation, sep = " — ")),
+      tags$h3("Full-precision values"),
+      div(class = "otd-table-wrap", tags$table(class = "table",
+        tags$tbody(lapply(names(numbers), function(label) {
+          tags$tr(tags$th(scope = "row", label), tags$td(sprintf("%.17g", numbers[[label]])))
+        })))),
+      tags$h3("Result table"))
+  })
+  output$fixed_power_curve <- renderPlot({
+    req(planning$fixed)
+    fixed_power_plot(planning$fixed)
+  }, alt = function() fixed_power_alt(planning$fixed), execOnResize = TRUE)
+
+  workflow_summary <- function(entries, empty_title, instruction) {
+    populated <- Filter(function(entry) !is.null(entry$result) || !is.null(entry$error), entries)
+    if (!length(populated)) return(empty_result(empty_title, instruction))
+    tagList(lapply(populated, function(entry) {
+      result <- entry$result
+      tagList(
+        if (!is.null(entry$error)) calculation_issue(entry$error, entry$title),
+        if (!is.null(result)) {
+          stale <- project_changed(result$project, entry$live())
+          table <- if (entry$show_table) tryCatch(result_table(result), error = function(e) NULL)
+          result_card(entry$title, paste(result$provenance$engine, collapse = " · "), "chart-simple",
+            snapshot_status(stale),
+            p(class = "otd-field-help", result$provenance$method),
+            if (!is.null(entry$details)) entry$details(result),
+            if (!is.null(table) && nrow(table)) scientific_table(table, entry$title))
+        })
+    }))
+  }
+  planning_entry <- function(key, title, live, details = NULL, show_table = TRUE) {
+    list(title = title, result = planning[[key]], error = planning_errors[[key]],
+      live = live, details = details, show_table = show_table)
+  }
+  simulation_entry <- function(key, title, live, details = NULL, show_table = TRUE) {
+    list(title = title, result = results[[key]], live = live, details = details, show_table = show_table)
+  }
+
+  output$design_summary <- renderUI(summary_rows(fixed_design_summary(specification()), "Live study design"))
+  output$simulation_design <- renderUI(summary_rows(
+    c(fixed_design_summary(specification()), "Participants per arm" = number_label(value(input$n, 64))),
+    "Live fixed simulation design"))
+
+  boundary_details <- function(result) {
+    bounds <- result$data$boundaries
+    spent <- stage_spending(result)
+    div(class = "otd-results-group",
+      div(class = "otd-local-metrics",
+        fixed_kpi("Analyses including final", nrow(bounds), "layer-group", "blue"),
+        fixed_kpi("One-sided efficacy alpha", percent_label(result$specification$alpha), "bullseye", "violet")),
+      scientific_table(data.frame("Analysis" = seq_len(nrow(bounds)),
+        "Information fraction" = percent_label(bounds$information),
+        "Efficacy Z" = number_label(bounds$efficacy),
+        "Futility Z" = ifelse(is.finite(bounds$futility), number_label(bounds$futility), "—"),
+        "Cumulative alpha" = if (is.null(spent)) "—" else percent_label(spent$alpha), check.names = FALSE),
+        "Stage-by-stage stopping values"),
+      p("Stop for efficacy when the test statistic reaches the upper boundary.",
+        switch(result$specification$futility, binding = "The futility rule is binding and must be followed.",
+          nonbinding = "The futility rule is nonbinding.", none = "No interim futility boundary is configured.")))
+  }
+  enrollment_details <- function(result) {
+    div(class = "otd-local-metrics",
+      fixed_kpi("Total enrollment", number_label(result$data$n_total), "users", "blue"),
+      fixed_kpi("Per arm", number_label(result$data$n_per_arm), "user-group", "teal"),
+      fixed_kpi("Achieved power", percent_label(result$data$achieved_power), "bullseye", "green"))
+  }
+  output$sequential_summary <- renderUI(workflow_summary(
+    list(planning_entry("seq", "Sequential boundaries", boundary_project, boundary_details, FALSE),
+      planning_entry("seqsample", "Recalibrated integer enrollment", function() {
+        if (value(input$endpoint, "normal") == "normal") sequential_enrollment_project()
+      }, enrollment_details, FALSE)),
+    "No sequential design yet", "Calculate boundaries or plan integer enrollment to view results."))
+  output$sequential_spending_plot <- renderPlot({
+    req(planning$seq)
+    spending <- req(stage_spending(planning$seq))
+    ggplot2::ggplot(spending, ggplot2::aes(x = .data$information, y = .data$alpha)) +
+      ggplot2::geom_line(colour = "#008C95", linewidth = 1) +
+      ggplot2::geom_point(colour = "#008C95", size = 2.7) +
+      ggplot2::scale_x_continuous(labels = percent_label) +
+      ggplot2::scale_y_continuous(labels = percent_label) +
+      ggplot2::labs(x = "Information fraction", y = "Cumulative one-sided alpha") + analysis_theme()
+  }, alt = "Cumulative one-sided efficacy alpha spent at each planned information fraction.")
+  output$adaptive_summary <- renderUI(workflow_summary(
+    list(simulation_entry("adaptive", "Adaptive simulation", adaptive_project, function(result) {
+      spec <- result$specification
+      summary_rows(c("Stage one enrollment" = number_label(spec$stage1),
+        "Initially planned total" = number_label(spec$planned_total),
+        "Stage two enrollment bounds" = paste(spec$min_stage2, "to", spec$max_stage2),
+        "Conditional power target" = percent_label(spec$target_cp)),
+        "Frozen adaptive configuration")
+    })), "No adaptive simulation results", "Start the adaptive simulation to estimate its operating characteristics."))
+  output$adaptive_plot <- renderPlot({
+    req(results$adaptive)
+    plot_design(results$adaptive) + analysis_theme()
+  }, alt = "Rejection probabilities for the equality null and alternative with exact 95 percent Monte Carlo intervals.")
+  output$survival_summary <- renderUI(workflow_summary(
+    list(planning_entry("survival", "Survival study plan", survival_plan_project, function(result) {
+      native <- result$data$native
+      labels <- c("Required events (continuous)" = "eventsFixed",
+        "Estimated total enrollment (continuous)" = "nFixed", "Planned duration (study units)" = "studyDuration")
+      fields <- lapply(labels, function(field) {
+        values <- native[[field]]
+        values <- values[is.finite(values)]
+        if (length(values)) paste(number_label(signif(values, 5)), collapse = ", ") else "Unavailable"
+      })
+      tagList(summary_rows(fields, "Native rpact survival planning estimates"),
+        p("Choose whole events and balanced integer enrollment for simulation. Verify event attainment and power at that enrollment and calendar cap."))
+    }, FALSE), simulation_entry("survsim", "Survival simulation", survival_sim_project)),
+    "No survival results yet", "Plan the study or start a survival simulation to see results."))
+  output$survival_profiles <- renderPlot({
+    req(planning$survival)
+    spec <- planning$survival$specification
+    hazard <- log(2) / spec$median_control
+    survival_profile_plot(survival_profile_data(0, hazard, hazard * spec$hazard_ratio,
+      spec$accrual + spec$followup))
+  }, alt = "Model-implied treatment and control survival curves from the frozen exponential planning model.")
+  output$nonph_intervals <- renderUI({
+    spec <- tryCatch(nph_project()$parameters, error = function(e) NULL)
+    if (is.null(spec) || length(spec$times) != length(spec$lambda_control) ||
+        length(spec$times) != length(spec$lambda_treatment)) {
+      return(helpText("Enter the same number of interval starts, control hazards and treatment hazards."))
+    }
+    scientific_table(data.frame(start = spec$times, end = c(spec$times[-1], "Unbounded"),
+      control_hazard = spec$lambda_control, treatment_hazard = spec$lambda_treatment),
+      "Live nonproportional hazard intervals")
+  })
+  output$nonph_summary <- renderUI(workflow_summary(
+    list(simulation_entry("nonph", "Non-proportional hazards simulation", nph_project)),
+    "No non-proportional hazards results", "Start a simulation to compare the equal-curve null and profile alternative."))
+  output$nonph_profiles <- renderPlot({
+    req(results$nonph)
+    spec <- results$nonph$specification
+    end <- max(spec$times) + spec$accrual
+    survival_profile_plot(survival_profile_data(spec$times, spec$lambda_control, spec$lambda_treatment, end))
+  }, alt = "Model-implied survival for treatment and control from the frozen piecewise hazard profiles.")
+  output$means_summary <- renderUI(workflow_summary(
+    list(planning_entry("means", "Normal margin design", mean_plan, function(result) {
+      data <- result$data
+      probability <- if (is.na(data$achieved_power)) "Rejection probability" else "Achieved power"
+      div(class = "otd-local-metrics",
+        fixed_kpi("Treatment enrollment", number_label(data$n_treatment), "users", "blue"),
+        fixed_kpi("Control enrollment", number_label(data$n_control), "users", "teal"),
+        fixed_kpi("Total enrollment", number_label(data$n_total), "user-group", "violet"),
+        fixed_kpi(probability, percent_label(data$rejection_probability), "bullseye", "green"))
+    }), simulation_entry("means_mc", "Margin simulation at explicit arm sizes", mean_mc)),
+    "No margin analysis yet", "Calculate the design or simulate its operating characteristics."))
+  output$means_margin_plot <- renderPlot({
+    req(planning$means)
+    spec <- planning$means$specification
+    boundary <- if (spec$hypothesis == "equivalence") c(spec$lower, spec$upper) else spec$thetaH0
+    values <- data.frame(value = c(boundary, spec$effect),
+      role = c(rep("Hypothesis boundary", length(boundary)), "Assumed effect"))
+    ggplot2::ggplot(values, ggplot2::aes(x = .data$value, y = .data$role, colour = .data$role)) +
+      ggplot2::geom_vline(xintercept = 0, linetype = "dotted", colour = "#64748B") +
+      ggplot2::geom_point(size = 3.5) +
+      ggplot2::scale_colour_manual(values = c("Hypothesis boundary" = "#64748B", "Assumed effect" = "#008C95")) +
+      ggplot2::labs(x = "Treatment minus control mean", y = NULL) +
+      analysis_theme() + ggplot2::theme(legend.position = "none")
+  }, alt = "The frozen assumed effect and the prespecified hypothesis boundary or equivalence bounds.")
+  output$simulation_summary <- renderUI(workflow_summary(
+    list(simulation_entry("sim", "Fixed trial simulation", fixed_sim_project, function(result) {
+      data <- result$data
+      label <- if (isTRUE(result$project$parameters$null)) "Type I error at equality null" else "Empirical power"
+      div(class = "otd-local-metrics",
+        fixed_kpi(label, percent_label(data$estimate), "bullseye", "green"),
+        fixed_kpi("Monte Carlo standard error", percent_label(data$mcse), "chart-line", "teal"),
+        fixed_kpi("Exact 95% confidence interval", paste(percent_label(data$lower), "to", percent_label(data$upper)), "arrows-left-right", "violet"),
+        fixed_kpi("Replications", number_label(data$nsim), "clone", "blue"),
+        fixed_kpi("Rejections", number_label(data$rejections), "check", "blue"),
+        if (data$rejections %in% c(0, data$nsim))
+          p(class = "otd-field-help", "The plug-in MCSE is zero at the observed boundary. Use the exact interval to assess Monte Carlo uncertainty."))
+    }, FALSE)),
+    "No completed simulation", "Start a fixed trial simulation and follow its status in the header."))
+  output$comparison_empty <- renderUI({
+    answer <- batch()
+    if (is.null(answer)) return(empty_result("No scenario comparison yet",
+      "Set the scenario grid and select Compare scenarios."))
+    expected <- tryCatch(grid_projects(), error = function(e) NULL)
+    saved <- answer$data$projects
+    stale <- !identical(names(saved), names(expected)) || any(vapply(names(saved),
+      function(id) project_changed(saved[[id]], expected[[id]]), logical(1)))
+    first <- saved[[1]]
+    tagList(snapshot_status(stale),
+      if (first$workflow == "fixed_simulation") {
+        div(class = "otd-note", p(if (isTRUE(first$parameters$null))
+          "At fixed enrollment, effects and target powers do not change the equality-null data or test. Differences between rows reflect Monte Carlo variation."
+        else "At fixed enrollment, target power does not alter the simulation. Compare alternative effects using the marginal confidence intervals."))
+      })
+  })
+  output$scenario_count <- renderUI({
+    tryCatch(p(paste(number_label(length(grid_projects())), "scenarios in the current grid.")),
+      error = function(e) calculation_issue(conditionMessage(e), "Check the scenario grid"))
+  })
+  output$scenario_heatmap <- renderPlot({
+    answer <- req(batch())
+    data <- req(scenario_plot_data(answer))
+    data <- data[data$metric != "Achieved power (%)", ]
+    if (answer$data$projects[[1]]$workflow == "fixed_simulation") {
+      return(ggplot2::ggplot(data, ggplot2::aes(x = factor(.data$effect), y = .data$value / 100,
+          ymin = .data$lower, ymax = .data$upper)) +
+        ggplot2::geom_pointrange(colour = "#008C95",
+          position = ggplot2::position_jitter(width = .13, height = 0, seed = 1)) +
+        ggplot2::scale_y_continuous(labels = percent_label, limits = c(0, 1)) +
+        ggplot2::labs(x = "Treatment minus control effect",
+          y = "Rejection probability (marginal 95% MC interval)") + analysis_theme())
+    }
+    ggplot2::ggplot(data, ggplot2::aes(x = factor(.data$effect), y = factor(.data$target), fill = .data$value)) +
+      ggplot2::geom_tile(colour = "white") +
+      ggplot2::scale_fill_gradient(low = "#e3f5f6", high = "#007680") +
+      ggplot2::labs(x = "Treatment minus control effect", y = "Target power", fill = data$metric[1]) +
+      analysis_theme()
+  }, alt = "Required enrollment by design assumptions, or simulated alternative rejection probabilities with marginal intervals.")
+  output$scenario_power_plot <- renderPlot({
+    answer <- req(batch())
+    data <- scenario_plot_data(answer)
+    data <- data[data$metric == "Achieved power (%)", ]
+    req(nrow(data))
+    ggplot2::ggplot(data, ggplot2::aes(x = .data$effect, y = .data$value / 100)) +
+      ggplot2::geom_hline(ggplot2::aes(yintercept = .data$target), linetype = "dashed", colour = "#64748B") +
+      ggplot2::geom_point(colour = "#008C95", size = 3) +
+      ggplot2::facet_wrap(ggplot2::vars(.data$target), labeller = ggplot2::label_both) +
+      ggplot2::scale_y_continuous(labels = percent_label) +
+      ggplot2::labs(x = "Treatment minus control effect", y = "Achieved analytical power") +
+      analysis_theme()
+  }, alt = "Achieved analytical power for each planned scenario. Dashed lines show each panel's target power.")
+
+  output$project_metadata <- renderUI({
+    project <- opened()
+    answer <- selected()
+    if (is.null(project) && is.null(answer)) return(empty_result("No project or result selected",
+      "Open a JSON project or run an analysis to view its record."))
+    tagList(
+      if (!is.null(project)) summary_rows(c("Opened project" = project$title, "Workflow" = project$workflow,
+        "Created with" = project$created_with, "Schema version" = project$schema_version,
+        "Context" = "Replay is separate from the live working design"), "Opened project metadata"),
+      if (!is.null(answer)) summary_rows(c("Selected result" = answer$kind,
+        "Project title" = answer$project$title, "Method" = answer$provenance$method,
+        "Engine" = paste(answer$provenance$engine, collapse = ", ")), "Selected result metadata"))
+  })
+  output$report_summary <- renderUI({
+    answer <- selected()
+    if (is.null(answer)) return(empty_result("No report source yet",
+      "Calculate an analysis and choose it as the report source."))
+    details <- diagnose_design(answer)
+    tagList(summary_rows(c("Analysis" = details$kind, "Project" = answer$project$title,
+      "Engine" = paste(details$provenance$engine, collapse = ", "),
+      "Method" = details$provenance$method, "Project fingerprint" = details$provenance$project_fingerprint,
+      "Seed" = details$provenance$seed, "Validation" = details$provenance$validation), "Report source overview"),
+      tags$h3("Assumptions"),
+      tags$ul(lapply(details$provenance$assumptions, tags$li)))
+  })
+
+  catalog <- utils::read.csv(system.file("examples/catalog.csv", package = "OpenTrialDesign"))
+  filtered_catalog <- reactive({
+    search <- trimws(value(input$example_search, ""))
+    hits <- grepl(tolower(search), tolower(paste(catalog$id, catalog$title, catalog$assumptions)), fixed = TRUE)
+    catalog[hits, , drop = FALSE]
+  })
+  output$catalog_table <- renderUI({
+    matches <- filtered_catalog()
+    if (!nrow(matches)) return(empty_result("No matching examples", "Search by an example ID, scientific method or keyword."))
+    rows <- lapply(seq_len(nrow(matches)), function(i) {
+      tags$tr(tags$th(scope = "row", matches$id[i]), tags$td(matches$title[i]), tags$td(matches$assumptions[i]),
+        tags$td(tags$button(type = "button", class = "btn", `data-example` = matches$id[i],
+          `aria-label` = paste("Select", matches$id[i]), "Select")))
+    })
+    div(class = "otd-table-wrap", tags$table(class = "table",
+      tags$thead(tags$tr(lapply(c("ID", "Example", "Assumptions", "Action"), function(x) tags$th(scope = "col", x)))),
+      tags$tbody(rows)))
+  })
+  output$catalog_selection <- renderUI({
+    row <- catalog[catalog$id == value(input$example, "TD-001"), , drop = FALSE]
+    tags$div(tags$h3(paste(row$id, row$title, sep = " · ")), p(row$assumptions), p(class = "otd-field-help", row$status))
+  })
+  output$example_summary <- renderUI(workflow_summary(
+    list(simulation_entry("example", "Example result", example_project)),
+    "No example result yet", "Choose an example and execute it to see its results."))
+
+  output$has_sequential_plot <- reactive(!is.null(planning$seq))
+  output$has_spending <- reactive(!is.null(planning$seq) && !is.null(stage_spending(planning$seq)))
+  output$has_seqsample <- reactive(!is.null(planning$seqsample))
+  output$has_adaptive <- reactive(!is.null(results$adaptive))
+  output$has_survival_plan <- reactive(!is.null(planning$survival))
+  output$has_nonph <- reactive(!is.null(results$nonph))
+  output$has_means_plan <- reactive(!is.null(planning$means))
+  output$has_simulation_plot <- reactive(!is.null(results$sim))
+  output$has_comparison <- reactive(!is.null(batch()))
+  output$has_scenario_heatmap <- reactive({
+    if (is.null(batch())) return(FALSE)
+    !isTRUE(batch()$data$projects[[1]]$parameters$null)
+  })
+  output$has_scenario_power <- reactive(!is.null(batch()) &&
+    identical(batch()$data$projects[[1]]$workflow, "fixed_sample_size"))
+  for (id in c("has_sequential_plot", "has_spending", "has_seqsample", "has_adaptive",
+    "has_survival_plan", "has_nonph", "has_means_plan", "has_simulation_plot",
+    "has_comparison", "has_scenario_heatmap", "has_scenario_power")) {
+    outputOptions(output, id, suspendWhenHidden = FALSE)
+  }
+
+  output$dashboard_projects <- renderUI({
+    snapshots <- c(reactiveValuesToList(planning), reactiveValuesToList(results))
+    projects <- unique(Filter(Negate(is.null),
+      c(list(current_project()), lapply(snapshots, function(x) x$project))))
+    if (!length(projects)) {
+      return(div(class = "otd-empty",
+        decorative_icon("folder-open"),
+        div(strong("No projects in this session"),
+          p("Open a project file or calculate a result to see it here.")),
+        workspace_link("Projects and exports", "Open project", glyph = "arrow-up-from-bracket")))
+    }
+    div(class = "otd-table-wrap", tabindex = "0", role = "region", `aria-label` = "Session projects",
+      tags$table(class = "table", `aria-label` = "Session projects",
+        tags$thead(tags$tr(tags$th(scope = "col", "Project"), tags$th(scope = "col", "Source"))),
+        tags$tbody(lapply(projects, function(project) {
+          tags$tr(tags$th(scope = "row", project$title),
+            tags$td(span(class = "otd-project-tag",
+              if (identical(project, current_project())) "Opened" else "Calculated")))
+        }))))
+  })
+
   output$binary_guidance<-renderUI({
-    if(value(input$endpoint,"normal")!="binary"||!value(input$workspace,"Design configuration")%in%c("Design configuration","Sample size and power","Monte Carlo simulation","Scenario comparison"))return(NULL)
+    if(value(input$endpoint,"normal")!="binary"||!value(input$workspace,"Design configuration")%in%c("Dashboard","Design configuration","Sample size and power","Monte Carlo simulation","Scenario comparison"))return(NULL)
     tryCatch({
       spec<-do.call(trial_spec,fixed_parameters());n<-value(input$n,64)
-      d<-binary_diagnostics(spec,n,value(input$null,TRUE))
+      tab <- value(input$workspace, "Design configuration")
+      in_batch <- tab == "Scenario comparison" && isTRUE(input$grid_simulate)
+      null <- if (in_batch) value(input$grid_null, TRUE) else
+        if (tab == "Monte Carlo simulation") value(input$null, TRUE) else FALSE
+      d <- binary_diagnostics(spec, n, null)
+      if (in_batch && !null) {
+        counts <- lapply(grid_projects(), function(project) {
+          pars <- project$parameters[names(fixed_parameters())]
+          binary_diagnostics(do.call(trial_spec, pars), project$parameters$n_per_arm, FALSE)
+        })
+        minimum <- vapply(counts, function(item) item$minimum_expected_count, numeric(1))
+        d <- counts[[which.min(minimum)]]
+        d$scenario <- "least populated batch scenario"
+      }
       div(class="otd-note",id="binary-approximation-guidance",role=if(d$sparse)"alert" else "note",
         h4(if(d$sparse)"Sparse binary counts: review the analysis" else "Binary approximation guidance"),
         p(paste("At",n,"per arm, minimum expected count in the",d$scenario,"is",signif(d$minimum_expected_count,4))),
         p(d$status),p("The threshold of five is only a screening heuristic. More simulations improve precision; they do not repair miscalibration."),
-        p("Choose score or conditional Fisher explicitly in Monte Carlo simulation. Fisher does not make the approximate sample-size calculation exact. Evaluate null error and alternative power."),
+        p(if (in_batch) "The batch uses the uncorrected score test. Review each scenario at its frozen risks and enrollment."
+          else "Planning uses the score approximation. Conditional Fisher changes the simulation test only. Verify operational enrollment using the intended test."),
+        p("At nominal 5%, exact enumeration of the uncorrected score test gives 5.69% rejection with 50 participants per arm and a 50% common response rate. Adequate expected counts do not guarantee calibration."),
         downloadButton("binary_calibration","Download historical score calibration examples"))
     },error=function(e)div(role="alert",conditionMessage(e)))
   })
@@ -327,42 +1311,75 @@ server <- function(input, output, session) {
         "Projects and exports"=opened(),
         "Example library"=make_project("example",list(id=value(input$example,"TD-001"),nsim=value(input$nsim,1000),seed=value(input$seed,2026)),"Review example"),
         make_project("fixed_sample_size",fixed_parameters(),"Review fixed planning"))
-      if(is.null(project))return(NULL)
+      if(is.null(project))return(helpText("Open a project to review its saved assumptions."))
       d<-review_project(project)
       if(tab=="Scenario comparison")d<-rbind(d,data.frame(field=c("Grid effects","Grid target powers","Scenario count"),
         value=c(value(input$grid_effects,"0.3,0.5"),value(input$grid_powers,"0.8,0.9"),as.character(length(grid_projects())))))
-      extras<-switch(tab,
+      review_tab <- if (tab == "Sample size and power") "Design configuration" else tab
+      extras<-switch(review_tab,
         "Group sequential designs"=if(value(input$endpoint,"normal")=="normal")list(make_project("sequential_means",c(list(effect=value(input$effect,.5),sd=value(input$sd,1)),seq_parameters()),"Integer enrollment")) else list(),
         "Survival studies"=list(make_project("survival_design",c(survival_parameters(),list(power=value(input$power,.8))),"Survival planning")),
         "Design configuration"=list(make_project("fixed_power",c(fixed_parameters(),list(n_per_arm=value(input$n,64))),"Power at selected enrollment")),list())
       review_table<-function(rows)tags$table(class="table",tags$tbody(lapply(seq_len(nrow(rows)),function(i)tags$tr(tags$th(scope="row",rows$field[i]),tags$td(rows$value[i])))))
-      tags$details(id="scientific-contract",open="open",tags$summary("Review scientific assumptions before execution"),
+      tagList(
         tags$table(class="table",tags$caption("Live specification; calculated results keep their own frozen settings"),
           tags$tbody(lapply(seq_len(nrow(d)),function(i)tags$tr(tags$th(scope="row",d$field[i]),tags$td(d$value[i]))))),
         lapply(extras,function(extra)tags$details(tags$summary(extra$title),review_table(review_project(extra)))))
-    },error=function(e)div(role="alert",conditionMessage(e)))
+    }, error = function(e) {
+      p(class = "otd-review-error", role = "alert", conditionMessage(e))
+    })
   })
-  output$specification<-renderPrint(specification())
+  outputOptions(output, "scientific_review", suspendWhenHidden = FALSE)
+  output$specification<-renderPrint(print_technical(specification()))
   output$fixed_table<-renderTable({req(fixed());result_table(fixed())})
-  output$fixed<-renderPrint({req(fixed());print(fixed());print(power_result())})
-  output$sequential_result<-renderPrint(seq());output$sequential_plot<-renderPlot({req(seq());plot_design(seq())})
-  output$seqsample_table<-renderTable({req(seqsample());result_table(seqsample())});output$seqsample_result<-renderPrint(seqsample())
-  output$adaptive_result<-renderPrint({req(adaptive());print(adaptive())})
-  output$survival_result<-renderPrint(surv());output$survsim_result<-renderPrint({req(survsim());print(survsim())})
-  output$simulation_result<-renderPrint({req(sim());print(sim())});output$simulation_plot<-renderPlot({req(sim());plot_design(sim())})
-  output$comparison<-renderTable(comparison());output$example_result<-renderPrint(example())
-  output$example_assumptions<-renderPrint({catalog<-utils::read.csv(system.file("examples/catalog.csv",package="OpenTrialDesign"));print(catalog[catalog$id==input$example,])})
+  output$fixed<-renderPrint({
+    plan <- planning$fixed
+    if (!is.null(plan)) print_technical(plan)
+    if (!is.null(planning_errors$fixed)) cat(planning_errors$fixed, "\n")
+    if (!is.null(planning_errors$power)) cat(planning_errors$power, "\n")
+    else if (!is.null(planning$power)) print_technical(planning$power)
+  })
+  output$sequential_result<-renderPrint(print_technical(seq()))
+  output$sequential_plot<-renderPlot({
+    req(planning$seq)
+    plot_design(planning$seq) + analysis_theme()
+  }, alt = "Engine-reported efficacy and any configured futility boundaries at each information fraction.")
+  output$seqsample_table<-renderTable({req(seqsample());result_table(seqsample())});output$seqsample_result<-renderPrint(print_technical(seqsample()))
+  output$adaptive_result<-renderPrint(print_technical(adaptive()))
+  output$survival_result<-renderPrint(print_technical(surv()))
+  output$survsim_result<-renderPrint(print_technical(survsim()))
+  output$simulation_result<-renderPrint(print_technical(sim()))
+  output$simulation_plot<-renderPlot({
+    req(sim())
+    plot_design(sim()) + analysis_theme()
+  }, alt = "Observed rejection probability with its exact 95 percent Monte Carlo interval.")
+  output$comparison<-renderTable(comparison());output$example_result<-renderPrint(print_technical(example()))
+  output$example_assumptions<-renderPrint({print(catalog[catalog$id==input$example,])})
   output$job_status<-renderText(job_message())
+  output$job_status_icon <- renderUI({
+    message <- job_message()
+    state <- tolower(sub("[: ].*$", "", message))
+    glyph <- switch(state, completed = "check", running = "play", failed = "xmark",
+      cancelled = "stop", cancellation = "triangle-exclamation", "minus")
+    span(class = paste("otd-status-icon", paste0("is-", state)), decorative_icon(glyph))
+  })
   output$capabilities<-renderTable(runtime_diagnostics())
-  output$snapshot<-renderPrint({x<-selected();req(x);print(if(!is.null(x$project))x$project else x$specification)})
-  output$project_execute<-renderUI({if(is.null(opened()))helpText("Open a valid project to enable execution.") else actionButton("runproject","Execute opened project")})
-  output$import_preview<-renderPrint({if(!is.null(import_error()))cat(import_error()) else {req(opened());print(opened())}})
-  output$downloads<-renderUI({x<-selected();if(is.null(x))return(helpText("Calculate or execute a project first."));tagList(
+  output$snapshot<-renderPrint({x<-selected();req(x);print_technical(if(!is.null(x$project))x$project else x$specification)})
+  output$project_execute<-renderUI({
+    if (!is.null(import_error())) return(calculation_issue(import_error(), "Project could not be opened"))
+    if (is.null(opened())) return(helpText("Open a valid project to enable execution."))
+    actionButton("runproject", "Execute opened project", class = "btn-primary")
+  })
+  output$import_preview<-renderPrint({if(!is.null(import_error()))cat(import_error()) else {print_technical(opened())}})
+  output$downloads<-renderUI({x<-selected();if(is.null(x))return(empty_result("No result selected", "Calculate or execute a project and select its result to export."));tagList(
+    p(class = "otd-field-help", paste("Frozen export source —", x$project$title, "·", x$provenance$method)),
     if(!is.null(x$project))downloadButton("project","Save project JSON"),
     downloadButton("csv","Export CSV"),downloadButton("bundle","Download reproducibility bundle"))})
   output$report_help<-renderText({caps<-runtime_diagnostics();format<-value(input$report_format,"html")
     if(!caps$usable[caps$capability=="Pandoc"])"Install Pandoc to render reports."
-    else if(format=="pdf"&&!caps$usable[caps$capability=="LaTeX"])"PDF is unavailable: install a LaTeX engine or choose HTML." else ""})
+    else if(format=="pdf"&&!caps$usable[caps$capability=="LaTeX"])"PDF is unavailable: install a LaTeX engine or choose HTML."
+    else if (is.null(selected())) "Choose a calculated result in Projects and exports to generate a report."
+    else ""})
   output$report_download<-renderUI({x<-selected();req(x);caps<-runtime_diagnostics();format<-value(input$report_format,"html")
     if(!caps$usable[caps$capability=="Pandoc"]||(format=="pdf"&&!caps$usable[caps$capability=="LaTeX"]))return(NULL)
     downloadButton("report","Download methodological report")})

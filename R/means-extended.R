@@ -106,6 +106,17 @@ means_design <- function(hypothesis="noninferiority",effect=0,sd=1,allocation_ra
       if(steps>10000)fail("Integer enrollment search did not converge", "otd_engine_error")
       achieved<-means_native_power(s,n_control,n_treatment)
     }
+    # The native continuous starting point can overshoot once the arms are
+    # mapped to a staircase of feasible integer allocations.
+    while (n_control > 2) {
+      previous <- n_control - 1
+      previous_treatment <- max(2, ceiling(previous * allocation_ratio))
+      previous_power <- means_native_power(s, previous, previous_treatment)
+      if (previous_power < power - 1e-10) break
+      n_control <- previous
+      n_treatment <- previous_treatment
+      achieved <- previous_power
+    }
   } else {
     integer_count(n_control,"n_control",2);integer_count(n_treatment,"n_treatment",2)
     achieved<-means_native_power(s,n_control,n_treatment)

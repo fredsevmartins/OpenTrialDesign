@@ -18,7 +18,7 @@ review_project <- function(project) {
   if(w%in%c("means_design","means_simulation")){
     fields$Allocation<-if(w=="means_design"&&is.null(p$n_control))paste("Planned treatment/control ratio",p$allocation_ratio) else
       paste("Treatment",p$n_treatment,"; control",p$n_control)
-    fields<-c(fields,list(Estimand="Treatment minus control normal mean",Effect=text(p$effect),Nuisance=paste("Common SD",p$sd),
+    fields<-c(fields,list(Statistical_contrast="Treatment minus control normal mean",Effect=text(p$effect),Nuisance=paste("Common SD",p$sd),
       Hypothesis=if(p$hypothesis=="equivalence")paste("H0: effect <=",p$lower,"OR effect >=",p$upper,"; H1: strictly inside both bounds") else
         if(p$hypothesis=="noninferiority")if(p$alternative=="greater")paste("H0: effect <=",-p$margin,"; H1: effect >",-p$margin) else
           paste("H0: effect >=",p$margin,"; H1: effect <",p$margin) else switch(p$alternative,
@@ -30,7 +30,7 @@ review_project <- function(project) {
       Assumptions="Independent normal groups, common variance; rpact t approximation for NI/superiority, PowerTOST exact TOST power for equivalence"))
   } else if(w=="nonph_simulation"){
     fields$Allocation<-paste(p$allocation_treatment,":",p$allocation_control,"treatment:control block allocation")
-    fields<-c(fields,list(Estimand="Prespecified survival hazard profiles; logrank decision contrast, no constant HR estimand",
+    fields<-c(fields,list(Statistical_contrast="Prespecified survival hazard profiles; logrank decision contrast, no constant HR estimand",
       Hypothesis="Equal-curve null and specified alternative profiles; one-sided logrank targeting lower treatment hazards",
       Alpha=paste(p$alpha,"one-sided"),Intervals=text(p$times),Control_hazards=text(p$lambda_control),Treatment_hazards=text(p$lambda_treatment),
       Recruitment=paste("Uniform recruitment over",p$accrual,"; maximum enrollment",p$n_total),
@@ -42,15 +42,16 @@ review_project <- function(project) {
     symbol<-if(p$endpoint=="normal")"mean difference" else "risk difference"
     hypothesis<-switch(p$alternative,greater="H0: effect <= 0; H1: effect > 0",less="H0: effect >= 0; H1: effect < 0",
       two.sided="H0: effect = 0; H1: effect != 0")
-    fields<-c(fields,list(Estimand=paste("Treatment minus control",symbol),Hypothesis=hypothesis,
+    fields<-c(fields,list(Statistical_contrast=paste("Treatment minus control",symbol),Hypothesis=hypothesis,
       Alpha=paste(p$alpha,if(p$alternative=="two.sided")"total, two-sided" else "one-sided"),
       Effect=text(p$effect),Nuisance=if(p$endpoint=="normal")paste("Common SD",p$sd) else
         paste("Control risk",p$p_control,"; treatment risk",p$p_control+p$effect),
       Stopping="One final analysis; no interim stopping",
-      Assumptions=if(p$endpoint=="normal")"Independent normal observations; common variance; pooled t test" else
-        "Independent Bernoulli observations; asymptotic score approximation without continuity correction; sparse counts may be poorly calibrated"))
+      Assumptions=if(p$endpoint=="normal")"Independent normal observations; common variance; pooled t test" else if (w == "fixed_simulation" && p$binary_test == "fisher")
+        "Independent Bernoulli observations; conditional Fisher exact test conditions on the total number of responses"
+      else "Independent Bernoulli observations; uncorrected score method; finite-sample error can differ from nominal"))
   } else if(w%in%c("sequential_design","sequential_means")){
-    fields<-c(fields,list(Estimand=if(w=="sequential_means")"Treatment minus control normal mean" else "Positive canonical drift (no endpoint-specific enrollment)",
+    fields<-c(fields,list(Statistical_contrast=if(w=="sequential_means")"Treatment minus control normal mean" else "Positive canonical drift (no endpoint-specific enrollment)",
       Hypothesis="H0: effect <= 0; H1: effect > 0",Alpha=paste(p$alpha,"one-sided upper efficacy tail"),
       Engine=if(w=="sequential_means")"rpact; integer stages recalibrated in rpact" else p$engine,
       Information=text(p$information),Spending=p$spending,
@@ -60,15 +61,16 @@ review_project <- function(project) {
       Assumptions="Prespecified information looks; canonical independent increments; no adaptive resizing"))
     if(w=="sequential_means")fields<-c(fields,list(Effect=text(p$effect),Nuisance=paste("Common SD",p$sd)))
   } else if(w=="adaptive_simulation"){
-    fields<-c(fields,list(Estimand="Treatment minus control normal mean",Hypothesis="H0: effect <= 0; H1: effect > 0",
+    fields<-c(fields,list(Statistical_contrast="Treatment minus control normal mean",Hypothesis="H0: effect <= 0; H1: effect > 0",
       Alpha=paste(p$alpha,"one-sided"),Effect=text(p$effect),Nuisance=paste("Common SD",p$sd),
       Stopping="Two-stage inverse-normal efficacy stopping; no futility rule",
       Adaptation=paste("First-stage total",p$stage1,"; planned total",p$planned_total,
         "; additional stage-two bounds",p$min_stage2,"to",p$max_stage2,"; target conditional power",p$target_cp),
       Assumptions="Independent normal stage data; native rpact conditional-power resizing; combination weights remain prespecified",
+      Enrollment_rule=if(p$enrollment_rule=="balanced_integer") "Balanced two-subject blocks, chosen before stage-two data" else "Legacy fractional effective enrollment for historical replay",
       Scenarios="Equality null and alternative are both evaluated"))
   } else if(startsWith(w,"survival_")){
-    fields<-c(fields,list(Estimand="Treatment/control hazard ratio",Hypothesis="H0: HR >= 1; H1: HR < 1",
+    fields<-c(fields,list(Statistical_contrast="Treatment/control hazard ratio",Hypothesis="H0: HR >= 1; H1: HR < 1",
       Alpha=paste(p$alpha,"one-sided lower-tail benefit"),Effect=paste("Alternative HR",p$hazard_ratio),
       Nuisance=paste("Control median",p$median_control,"; independent dropout",p$dropout,"by time",p$dropout_time),
       Recruitment=paste("Uniform accrual",p$accrual,"; additional follow-up",p$followup,"; all times use one common unit"),
@@ -88,7 +90,7 @@ review_project <- function(project) {
     fields$Expected_cell_counts<-paste("Minimum expected successes/failures per arm:",signif(minimum,4),
       if(minimum<5)"; sparse counts: asymptotic calibration may be poor" else "; this count diagnostic does not establish calibration")
   }
-  if(!is.null(p$binary_test))fields$Binary_analysis<-if(p$binary_test=="fisher")"Explicit conditional Fisher exact test; sample size planning remains asymptotic" else "Uncorrected asymptotic score test"
+  if(identical(p$endpoint,"binary")&&!is.null(p$binary_test))fields$Binary_analysis<-if(p$binary_test=="fisher")"Explicit conditional Fisher exact test; sample size planning remains asymptotic" else "Uncorrected asymptotic score test"
   if(!is.null(p$power))fields$Target_power<-text(p$power)
   if(!is.null(p$n_per_arm))fields$Enrollment<-paste(p$n_per_arm,"per arm")
   if(!is.null(p$null))fields$Scenario<-if(p$null)"Equality null" else "Alternative"
