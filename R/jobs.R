@@ -84,10 +84,14 @@ cancel_simulation <- function(job) {
 # A child may disappear between ps's process enumeration and signal delivery.
 # Handle only that race; permission and other termination failures must surface.
 terminate_worker <- function(process) {
-  tryCatch(process$kill_tree(),no_such_process=function(e){
-    if(process$is_alive())process$kill()
-  })
-  process$wait(timeout=1000)
-  if(process$is_alive())fail("Worker termination could not be confirmed; retry cancellation.","otd_job_error")
-  invisible(TRUE)
+  # An immediate cancel can precede the worker becoming visible in the
+  # process tree. Re-enumerate once and still require a confirmed exit.
+  for (timeout in c(250, 1000)) {
+    tryCatch(process$kill_tree(), no_such_process = function(e) {
+      if (process$is_alive()) process$kill()
+    })
+    process$wait(timeout = timeout)
+    if (!process$is_alive()) return(invisible(TRUE))
+  }
+  fail("Worker termination could not be confirmed; retry cancellation.", "otd_job_error")
 }
