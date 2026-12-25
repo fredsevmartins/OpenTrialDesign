@@ -2,7 +2,8 @@
 
 OpenTrialDesign is an R Shiny workspace for exploratory pharmaceutical trial
 design, sample-size planning, and simulation of operating characteristics.
-The development build **0.5.1.9000** adds equal-arm Fisher sizing, binary calibration,
+The development build **0.5.1.9001** includes the study planner, a Portuguese
+language option, equal-arm Fisher sizing, binary calibration,
 loss adjustment, Monte Carlo precision planning and R replay scripts.
 The last release **0.5.1** added a responsive workspace with grouped sidebar navigation,
 a simulation status header, expandable scientific assumptions, and results
@@ -46,7 +47,7 @@ into an isolated library. PDF reporting also requires LaTeX.
 | Sidebar section | Modules |
 | --- | --- |
 | Overview | Dashboard |
-| Study design | Design configuration, Sample size and power, Group sequential designs, Adaptive designs |
+| Study design | Study planner, Design configuration, Sample size and power, Group sequential designs, Adaptive designs |
 | Advanced methods | Survival studies, Non-PH survival, Margins and allocation |
 | Simulation and analysis | Monte Carlo simulation, Scenario comparison |
 | Project management | Projects and exports, Scientific reporting |
@@ -84,6 +85,34 @@ export_bundle(result, "design.zip", include_report = FALSE)
 Project JSON records resolved inputs and the originating software version.
 Export bundles include results, methodology, provenance, and file integrity
 checks. [Method specifications](https://github.com/fredsevmartins/OpenTrialDesign/blob/v0.5.1/docs/METHOD-EXTENSIONS.md) · [Batch execution](https://github.com/fredsevmartins/OpenTrialDesign/blob/v0.5.1/deployment/README.md#run-a-saved-design-from-the-command-line)
+
+## Study planner
+
+Select **PT-BR** in the toolbar for Brazilian Portuguese navigation, planner
+controls and estimates, dashboard checks and selected common controls.
+Technical reports and some existing modules remain in English.
+
+In **Study planner**, select a method and review its assumptions. Choose
+**Calculate plan** to save a snapshot in the session. Costs use illustrative
+values in the selected currency without exchange-rate conversion. Site and
+cluster counts refer to different units. The dashboard lets you switch between
+checks on the current fixed design and the latest planner snapshot.
+
+```r
+library(OpenTrialDesign)
+p <- trial_project("cluster_design", list(
+  cluster_size = 20, icc = .05, include_operations = TRUE,
+  sites = 8, screen_rate = 2, screen_failure = .20, currency = "BRL"
+))
+result <- execute_project(p)
+result_table(result)
+export_script(result, "cluster-plan.R")
+```
+
+The [user guide](vignettes/user-guide.Rmd) describes assumptions for
+`ancova_design()`, `binary_ni_design()`, `cluster_design()` and
+`recruitment_plan()`. These development methods require independent
+protocol-specific verification.
 
 ## Fixed-design tools in the development build
 

@@ -15,7 +15,29 @@ review_project <- function(project) {
   fields<-list(Workflow=w,Review="Specification review only; engine checks occur on execution",
     Validation="No independent scientific or protocol-specific validation is claimed",
     Allocation="1:1 control:treatment")
-  if(w%in%c("means_design","means_simulation")){
+  if (w %in% names(planning_methods())) {
+    if (w == "recruitment_plan") {
+      fields$Allocation <- NULL
+      fields$Randomized <- p$n_total
+    } else {
+      fields$Hypothesis <- if (w == "binary_ni_design")
+        paste("Higher response is better. H0: treatment minus control <=", -p$margin)
+        else "Two-sided mean superiority. H0: treatment minus control = 0"
+      fields$Alpha <- paste(p$alpha, if (w == "binary_ni_design") "one-sided" else "two-sided")
+      fields$Model <- switch(w,
+        ancova_design = paste("Balanced ANCOVA, baseline coefficients", p$covariates,
+          "within-arm R squared", p$r_squared, "effect", p$effect, "SD", p$sd),
+        binary_ni_design = paste("Constrained score approximation, control", p$p_control,
+          "treatment", p$p_treatment, "prespecified clinical margin", p$margin),
+        cluster_design = paste("Equal cluster sizes", p$cluster_size, "ICC", p$icc,
+          "effect", p$effect, "SD", p$sd, "pooled t test of cluster means"))
+    }
+    if (w == "recruitment_plan" || isTRUE(p$include_operations)) {
+      fields$Recruitment <- paste(p$sites, "sites,", p$screen_rate, "screens/site/month, failure fraction",
+        p$screen_failure, "startup and follow-up months", p$startup_months, "and", p$followup_months)
+      fields$Costs <- paste(p$currency, "per site, screen and participant", p$cost_site, p$cost_screen, p$cost_patient)
+    }
+  } else if(w%in%c("means_design","means_simulation")){
     fields$Allocation<-if(w=="means_design"&&is.null(p$n_control))paste("Planned treatment/control ratio",p$allocation_ratio) else
       paste("Treatment",p$n_treatment,"; control",p$n_control)
     fields<-c(fields,list(Statistical_contrast="Treatment minus control normal mean",Effect=text(p$effect),Nuisance=paste("Common SD",p$sd),

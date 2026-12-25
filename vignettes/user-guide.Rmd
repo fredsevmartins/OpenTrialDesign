@@ -465,3 +465,52 @@ Brilleman SL, Wolfe R, Moreno-Betancur M, Crowther MJ (2021). Simulating
 survival data using the simsurv R package. *Journal of Statistical Software*,
 97(3), 1-27. Use `citation("rpact")`, `citation("gsDesign")`,
 `citation("survival")` and `citation("simsurv")` for current engine citations.
+
+## Study planner and operational estimates
+
+All statistical designs here use two equally allocated arms and a single
+final analysis. Sample sizes are evaluable participants. Each method finds
+the smallest integer number of independent units per arm meeting the target
+under its analytical model. The previous power refers to one fewer independent
+unit per arm when that allocation is admissible.
+
+* **ANCOVA.** Specify the marginal outcome SD, the number of baseline
+  regression coefficients k and the within-arm fraction of variation they
+  explain. The residual variance is $SD^2(1-R^2)$. The conditional model
+  uses a two-sided noncentral t calculation with $2n-2-k$ degrees of freedom.
+  Covariates are assumed balanced across arms with common regression slopes
+  and normal errors. Check uncertainty in R squared and random imbalance.
+* **Binary noninferiority.** Higher response rates are favorable. The null is
+  $p_T-p_C \leq -M$ with positive prespecified absolute margin M. A margin
+  of 0.10 represents ten percentage points. The Farrington-Manning planning
+  approximation fits the expected binomial likelihood under the boundary
+  constraint. The critical value uses the resulting null variance and power
+  uses the alternative variance. This is an asymptotic score calculation.
+  Prespecify a clinically justified margin and verify finite-sample performance
+  separately. A count screen cannot establish calibration.
+* **Cluster randomization.** For equal cluster size m and ICC rho, cluster
+  means have variance $SD^2[1+(m-1)\rho]/m$. With g independent clusters
+  per arm the two-sided t test has $2g-2$ degrees of freedom. The calculation
+  assumes normal cluster means, exchangeable correlation and no cluster loss.
+  Unequal sizes, longitudinal measurements and stepped wedges need another model.
+
+```{r}
+ancova_design(r_squared = .25, covariates = 1)
+binary_ni_design(p_control = .70, p_treatment = .70, margin = .10)
+cluster_design(cluster_size = 20, icc = .05)
+recruitment_plan(n_total = 128, sites = 4, screen_rate = 5, screen_failure = .20)
+```
+
+For a combined statistical and operational project, set
+`include_operations = TRUE` in the parameters of any of the three designs.
+The Shiny planner enables the budget by default. The R project API requires
+explicit opt-in. Standalone `recruitment_plan` accepts a manual randomized
+count instead. All sites start together. Screens are the randomized count
+divided by the expected screening yield, rounded up. Divide screens by
+monthly throughput across sites for recruitment duration. Add startup and
+follow-up after the last randomization to obtain total months. This assumes
+no post-randomization losses. Allow separately for attrition, varying site
+activation dates, cluster recruitment logistics, overhead and uncertainty.
+The budget sums activation costs per site, screening costs per person screened
+and costs per randomized participant. Currency codes label the input amounts.
+No prices or exchange rates are retrieved.

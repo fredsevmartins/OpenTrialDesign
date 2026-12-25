@@ -727,3 +727,36 @@ fieldset.otd-parameter-card::after { content: ""; display: block; clear: both; }
 
 /* Contain the previous image while Shiny redraws after a viewport resize. */
 .shiny-plot-output img { max-width: 100%; height: auto; }
+
+/* Planner and language picker */
+#language { width: 75px; border: 1px solid var(--border); color: var(--navy);
+  border-radius: 6px; font-weight: 600; background: white; height: 34px; padding: 3px; }
+#sp_results { display: grid; gap: 12px; min-width: 0; }
+#sp_results .otd-sample-metrics { margin: 12px 0; }
+.sp-check, .sp-stage > div:first-child {
+  display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center;
+  justify-content: space-between; padding: 9px 0;
+}
+.sp-check + .sp-check { border-top: 1px solid var(--border); }
+.sp-ok { color: #04704f; }
+.sp-attention { color: #a12d23; }
+.sp-review { color: #86520c; }
+.sp-track { height: 7px; border-radius: 4px; background: #edf3f9; overflow: hidden; }
+.sp-track > div { height: 100%; }
+#design_checks { min-width: 0; }
+#sp_calculate { width: 100%; }
+[data-workspace="Study planner"] #shared-settings,
+[data-workspace="Study planner"] #settings-toggle { display: none; }
+@media (max-width: 660px) {
+  #language { width: 65px; font-size: 12px; }
+  .otd-toolbar { grid-template-columns: auto minmax(0, 1fr) repeat(4, auto); }
+}
+[data-workspace="Study planner"] .otd-brand-name small {
+  white-space: normal;
+}
+#sp_method { width: 100%; }
+.otd-fields:has(#sp_method) > div { grid-column: 1 / -1; }
+.otd-fields:has(#sp_method) > .shiny-panel-conditional:not([style*="display: none"]) {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(125px, 100%), 1fr)); gap: 9px;
+}
+html[lang="pt-BR"] .otd-brand-name small { font-size: 9px; }

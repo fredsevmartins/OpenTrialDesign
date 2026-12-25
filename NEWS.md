@@ -1,4 +1,10 @@
-# OpenTrialDesign 0.5.1.9000 (development version)
+# OpenTrialDesign 0.5.1.9001 (development version)
+
+* Add the Study planner with ANCOVA, binary noninferiority and cluster
+  randomization, plus optional site budgets and recruitment timelines.
+* Add scoped checks on the dashboard and a Brazilian Portuguese option for
+  navigation, the new planner and key shared controls. Existing specialist
+  analyses, technical output and reports remain primarily in English.
 
 * Compare score and exact Fisher rejection probabilities at a given size or
   search for the first equal-arm size achieving target Fisher power.
