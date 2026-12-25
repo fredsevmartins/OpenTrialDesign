@@ -1,3 +1,12 @@
+# OpenTrialDesign (development version)
+
+* Projects now require exact categorical values. Replace abbreviations in
+  existing JSON files with their full names before replay.
+* Non-PH grids reserve two seeds per row by default. Already saved projects
+  keep their original seeds. Use the preserve strategy to reuse seeds explicitly.
+* Scenario tables and CSV files include frozen input columns. Non-PH results
+  retain both the base seed and each profile's simulation seed.
+
 # OpenTrialDesign 0.5.1
 
 * Fixed an undeclared package reference in the Shiny initialization test and

@@ -18,6 +18,19 @@ project_arguments <- function(workflow) {
 project_workflows <- c("example", "fixed_sample_size", "fixed_power", "fixed_simulation",
   "sequential_design", "sequential_means", "adaptive_simulation",
   "survival_design", "survival_simulation", "means_design", "means_simulation", "nonph_simulation")
+# Project values are shared by review, execution and export. Reject prefixes
+# here before an engine's match.arg() can silently expand them.
+project_choices <- list(
+  endpoint = c("normal", "binary"),
+  alternative = c("two.sided", "greater", "less"),
+  engine = c("gsDesign", "rpact"),
+  spending = c("OF", "Pocock"),
+  futility = c("none", "binding", "nonbinding"),
+  binary_test = c("score", "fisher"),
+  hypothesis = c("noninferiority", "equivalence", "superiority"),
+  enrollment_rule = c("balanced_integer", "legacy_continuous")
+)
+
 project_defaults <- function(workflow) {
   defaults <- function(fn) {
     values <- formals(fn)
@@ -45,7 +58,8 @@ project_defaults <- function(workflow) {
 #' Create a portable, non-executable trial project
 #'
 #' Projects are versioned JSON-compatible specifications. Construction validates
-#' schema, argument names and primitive value types. Scientific domain checks
+#' schema, argument names, primitive types and exact categorical choices.
+#' Use full option names (for example, "fisher" instead of "f"). Scientific domain checks
 #' run in the corresponding engine when execute_project is called. Imports
 #' never evaluate R expressions or deserialize executable R objects.
 #' @param workflow One of the workflows shown in the examples.
@@ -68,13 +82,16 @@ trial_project <- function(workflow = "fixed_sample_size", parameters = list(),
     fail("parameters must be a uniquely named list")
   unknown <- setdiff(names(parameters), project_arguments(workflow))
   if (length(unknown)) fail(paste("unknown project parameters:", paste(unknown, collapse = ", ")))
-  chars <- c("id", "endpoint", "alternative", "engine", "spending", "futility", "binary_test", "hypothesis", "enrollment_rule")
+  chars <- c("id", names(project_choices))
   logicals <- "null"
   for (key in names(parameters)) {
     value <- parameters[[key]]
     if (is.null(value) && key %in% c("events","n_control","n_treatment")) next
     if (key %in% chars) {
       if (!is.character(value) || length(value) != 1 || is.na(value)) fail(paste(key, "must be one string"))
+      choices <- project_choices[[key]]
+      if (!is.null(choices) && !value %in% choices)
+        fail(paste(key, "must be one of", paste(choices, collapse = ", ")))
     } else if (key %in% logicals) {
       if (!is.logical(value) || length(value) != 1 || is.na(value)) fail(paste(key, "must be logical"))
     } else {
@@ -86,9 +103,6 @@ trial_project <- function(workflow = "fixed_sample_size", parameters = list(),
   for (key in names(parameters)) frozen[key] <- parameters[key]
   if (workflow == "example" && frozen$id %in% c("TD-020", "TD-021") && is.null(frozen$enrollment_rule)) {
     frozen$enrollment_rule <- "balanced_integer"
-  }
-  if (!is.null(frozen$enrollment_rule)) {
-    frozen$enrollment_rule <- match.arg(frozen$enrollment_rule, c("balanced_integer", "legacy_continuous"))
   }
   structure(list(format = "OpenTrialDesign-project", schema_version = 1L,
     created_with = as.character(utils::packageVersion("OpenTrialDesign")),

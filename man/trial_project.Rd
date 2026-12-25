@@ -22,7 +22,8 @@ An otd_project.
 }
 \description{
 Projects are versioned JSON-compatible specifications. Construction validates
-schema, argument names and primitive value types. Scientific domain checks
+schema, argument names, primitive types and exact categorical choices.
+Use full option names (for example, "fisher" instead of "f"). Scientific domain checks
 run in the corresponding engine when execute_project is called. Imports
 never evaluate R expressions or deserialize executable R objects.
 }

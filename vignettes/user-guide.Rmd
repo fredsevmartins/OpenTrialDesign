@@ -296,7 +296,16 @@ comparison$data$summary
 ```
 
 Any supported project can be executed in a batch; the grid helper varies scalar
-parameters. Simulation seeds increment deterministically by row unless
+parameters. Use full names for categorical choices in projects and JSON files,
+such as `fisher` and `noninferiority`. The importer rejects abbreviations.
+
+The comparison table and CSV include frozen assumptions in columns such as
+`input_effect` and `input_power`. Multi-value inputs use JSON arrays. The
+`seed` column holds the base seed. For non-PH simulations, `simulation_seed`
+identifies the seed for each profile. With a starting seed of 42, the first
+two non-PH projects use pairs (42, 43) and (44, 45).
+
+Simulation seeds increment deterministically by row unless
 `seed_strategy="preserve"` is explicitly selected. Explicitly varying seeds
 requires preserve. Reusing seeds does not establish independence between
 scenario estimates. Information vectors require constructing separate projects.

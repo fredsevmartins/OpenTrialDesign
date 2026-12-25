@@ -15,7 +15,10 @@ run_scenarios(projects, continue_on_error = FALSE)
 An otd_result with summary, failures, exact projects and results.
 }
 \description{
-Tables retain scenario identifiers and engine/method provenance. Errors
+Tables retain scenario identifiers and engine/method provenance. Frozen
+parameters use input_ columns with multi-value inputs encoded as JSON.
+The seed column records the base seed, and simulation_seed records the
+profile seed when provided by the engine. Errors
 abort by default. With continue_on_error, failures are separate rows, never
 estimates or missing replications in a Monte Carlo denominator.
 }
