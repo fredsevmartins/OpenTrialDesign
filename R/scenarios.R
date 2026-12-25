@@ -6,7 +6,8 @@
 #' @param project A project created by trial_project.
 #' @param vary Named list of nonempty atomic vectors of parameter values.
 #'   Vector-valued information fractions cannot be varied by this helper.
-#' @param seed_strategy Increment simulation seeds by row, or preserve them.
+#' @param seed_strategy Increment seeds by two per non-PH row (null and
+#' alternative) and by one for other workflows, or preserve the supplied seeds.
 #' @param max_scenarios Maximum grid size (at most 1000).
 #' @return A named list of otd_project objects.
 #' @export
@@ -26,12 +27,16 @@ scenario_grid <- function(project, vary, seed_strategy=c("increment","preserve")
   if(prod(lengths(vary))>max_scenarios)fail("scenario grid exceeds max_scenarios")
   grid<-do.call(expand.grid,c(vary,list(KEEP.OUT.ATTRS=FALSE,stringsAsFactors=FALSE)))
   if("seed"%in%names(vary)&&seed_strategy=="increment")fail("Use seed_strategy='preserve' to vary seed explicitly")
+  # Each non-PH project runs the null at seed and the alternative at seed + 1.
+  seed_count <- if (project$workflow == "nonph_simulation") 2 else 1
   out<-lapply(seq_len(nrow(grid)),function(i){
     parameters<-project$parameters
     for(key in names(vary))parameters[[key]]<-grid[[key]][i]
-    if("seed"%in%names(parameters)&&seed_strategy=="increment"){
-      parameters$seed<-parameters$seed+i-1
-      integer_count(parameters$seed,"scenario seed",0)
+    if ("seed" %in% names(parameters)) {
+      integer_count(parameters$seed, "scenario seed", 0)
+      if (seed_strategy == "increment")
+        parameters$seed <- parameters$seed + (i - 1) * seed_count
+      integer_count(parameters$seed + (seed_count - 1), "last scenario seed", 0)
     }
     trial_project(project$workflow,parameters,paste0(substr(project$title,1,170)," / scenario ",i))
   })
@@ -43,9 +48,25 @@ check_scenarios <- function(projects) {
     fail("Scenario projects require unique nonempty names")
   invisible(lapply(projects,check_project))
 }
+# Keep scalar inputs typed and encode vectors as a single CSV cell, so
+# row counts still correspond to the result table for each project.
+scenario_inputs <- function(project) {
+  params <- project$parameters[setdiff(names(project$parameters), "seed")]
+  cells <- lapply(params, function(value) {
+    if (is.null(value)) return(NA)
+    if (length(value) == 1L) return(value)
+    as.character(jsonlite::toJSON(unname(value), digits = 17))
+  })
+  names(cells) <- paste0("input_", names(cells))
+  as.data.frame(cells, stringsAsFactors = FALSE)
+}
+
 #' Execute scenario projects without silently discarding failed cases
 #'
-#' Tables retain scenario identifiers and engine/method provenance. Errors
+#' Tables retain scenario identifiers and engine/method provenance. Frozen
+#' parameters use input_ columns with multi-value inputs encoded as JSON.
+#' The seed column records the base seed, and simulation_seed records the
+#' profile seed when provided by the engine. Errors
 #' abort by default. With continue_on_error, failures are separate rows, never
 #' estimates or missing replications in a Monte Carlo denominator.
 #' @param projects Named list of complete projects, for example from scenario_grid.
@@ -66,9 +87,11 @@ run_scenarios <- function(projects, continue_on_error=FALSE) {
     table<-result_table(x)
     # A native adapter can itself have a scenario column (e.g. adaptive null/alternative).
     if("scenario"%in%names(table))names(table)[names(table)=="scenario"]<-"within_scenario"
+    if ("seed" %in% names(table)) names(table)[names(table) == "seed"] <- "simulation_seed"
     rows[[id]]<-cbind(data.frame(scenario=id,workflow=projects[[id]]$workflow,
       engine=paste(x$provenance$engine,collapse=","),method=x$provenance$method,
-      seed=if(is.null(x$provenance$seed))NA_real_ else x$provenance$seed),table)
+      seed=if(is.null(x$provenance$seed))NA_real_ else x$provenance$seed),table,
+      scenario_inputs(projects[[id]]))
   }
   bind<-function(items){
     if(!length(items))return(data.frame())

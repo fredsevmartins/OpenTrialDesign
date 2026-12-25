@@ -1,3 +1,44 @@
+# OpenTrialDesign 0.5.2
+
+* Add localized example descriptions and bilingual search in all 30
+  examples. Extend translation coverage in tables, charts and study reviews.
+* Add independent numerical checks of Dunnett, crossover TOST, beta
+  posteriors and the recruitment mixture to the verification workflow.
+* Restore dependencies with an optional build-only CA. Keep the additional
+  certificate out of the running image.
+* Include the study planner, advanced analyses and replay tools listed below.
+
+# OpenTrialDesign 0.5.1.9002 (development version)
+
+* Add balanced Dunnett comparisons, AB/BA bioequivalence, Bayesian binary
+  comparison and recruitment uncertainty to Shiny and the project API.
+* Add Spanish and expand Brazilian Portuguese across navigation, controls,
+  results and reports. Technical output and some specialist messages remain
+  in English.
+* Add Word export and localized summaries in Word, PDF and HTML.
+
+# OpenTrialDesign 0.5.1.9001 (development version)
+
+* Add the Study planner with ANCOVA, binary noninferiority and cluster
+  randomization, plus optional site budgets and recruitment timelines.
+* Add scoped checks on the dashboard and a Brazilian Portuguese option for
+  navigation, the new planner and key shared controls. Existing specialist
+  analyses, technical output and reports remain primarily in English.
+
+* Compare score and exact Fisher rejection probabilities at a given size or
+  search for the first equal-arm size achieving target Fisher power.
+* Plan recruitment for expected losses and estimate the replication count
+  for a desired Monte Carlo half-width.
+* Export a replay script from a frozen project in Shiny or R. Single-project
+  bundles now contain replay.R.
+
+* Projects now require exact categorical values. Replace abbreviations in
+  existing JSON files with their full names before replay.
+* Non-PH grids reserve two seeds per row by default. Already saved projects
+  keep their original seeds. Use the preserve strategy to reuse seeds explicitly.
+* Scenario tables and CSV files include frozen input columns. Non-PH results
+  retain both the base seed and each profile's simulation seed.
+
 # OpenTrialDesign 0.5.1
 
 * Fixed an undeclared package reference in the Shiny initialization test and

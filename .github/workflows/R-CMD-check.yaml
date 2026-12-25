@@ -48,6 +48,8 @@ jobs:
           source("scripts/product-scientific-reference.R")
           source("scripts/stress-validation.R")
           source("scripts/method-reference.R")
+          source("scripts/advanced-reference.R")
+          source("scripts/verify-binary-planning.R")
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -65,12 +67,12 @@ jobs:
         with:
           context: .
           load: true
-          tags: opentrialdesign:0.5.1
+          tags: opentrialdesign:0.5.2
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - name: Start local product
         run: |
-          docker run -d --name otd-product --read-only --tmpfs /tmp:size=512m,mode=1777 -p 127.0.0.1:3838:3838 opentrialdesign:0.5.1
+          docker run -d --name otd-product --read-only --tmpfs /tmp:size=512m,mode=1777 -p 127.0.0.1:3838:3838 opentrialdesign:0.5.2
           for attempt in $(seq 1 90); do
             if curl -fsS http://127.0.0.1:3838/ > /dev/null; then exit 0; fi
             sleep 2
@@ -91,6 +93,7 @@ jobs:
           pip install playwright
           python -m playwright install --with-deps chromium
           python scripts/product-browser.py
+          python scripts/planner-browser.py
           npm install --prefix /tmp/otd-a11y axe-core@4.10.3 --ignore-scripts --no-audit --no-fund
           AXE_CORE_PATH=/tmp/otd-a11y/node_modules/axe-core/axe.min.js python scripts/improvements-browser.py
           AXE_CORE_PATH=/tmp/otd-a11y/node_modules/axe-core/axe.min.js python scripts/method-browser.py

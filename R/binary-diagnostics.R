@@ -24,7 +24,7 @@ binary_diagnostics <- function(spec,n_per_arm,null=FALSE) {
     guidance=c("Five expected observations per cell is a screening heuristic, not validation.",
       "At nominal 0.05, exact enumeration gives 0.056889 equality-null rejection for the uncorrected score test at n=50 per arm and common risk 0.50.",
       "Score planning and score simulation are asymptotic and may be conservative or anti-conservative in finite samples.",
-      "Fisher simulation is an explicit conditional exact-test alternative; it does not convert approximate planning into exact sample size.",
+      "Use binary_calibration to compare tests and fisher_sample_size for matched Fisher planning.",
       "Evaluate both null error and alternative power at the actual integer enrollment; report Monte Carlo uncertainty.",
       "More replications reduce Monte Carlo uncertainty; they do not fix test miscalibration."))
 }

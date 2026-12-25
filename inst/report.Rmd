@@ -1,20 +1,118 @@
 ---
-title: "OpenTrialDesign methodological report"
+title: "OpenTrialDesign"
 params:
   result: null
+  language: en
+geometry: margin=24mm
 output: html_document
 ---
 
 ```{r setup, include=FALSE}
 x <- params$result
-options(digits = 17)
+lang <- params$language
+tr <- function(en, pt, es) switch(lang, en = en, "pt-BR" = pt, es = es)
+catalog <- jsonlite::read_json(system.file("shiny/translations.json", package = "OpenTrialDesign"))
+translate <- function(key) {
+  item <- catalog[[key]]
+  if (is.null(item) || lang == "en") return(key)
+  item[[if (lang == "es") 2 else 1]]
+}
+workflow <- if (!is.null(x$project)) x$project$workflow else switch(x$kind,
+  "Dunnett sample size" = "dunnett_design", "Crossover bioequivalence" = "crossover_be",
+  "Bayesian binary comparison" = "bayesian_binary", "Recruitment uncertainty" = "recruitment_simulation", "other")
+s <- x$specification
+scalar <- vapply(x$data, function(v) (is.numeric(v) || is.logical(v)) && length(v)==1, logical(1))
+scalar <- scalar & !names(x$data) %in% c("units_per_arm")
+summary_data <- x$data[scalar]
+fmt <- function(z) {
+  if (is.na(z)) return("-")
+  if (is.logical(z)) return(if (z) tr("Yes","Sim","Sí") else tr("No","Não","No"))
+  format(z, digits = 6, trim = TRUE, scientific = FALSE, decimal.mark = if (lang == "en") "." else ",")
+}
+pct <- function(z) {
+  if (is.na(z)) return("-")
+  paste0(formatC(z*100, format = "f", digits = 2, decimal.mark = if (lang == "en") "." else ","), "%")
+}
+as_estimate <- function(key) {
+  z <- summary_data[[key]]
+  if (key == "posterior_difference" && workflow == "bayesian_binary")
+    return(paste(fmt(100*z), tr("percentage points", "pontos percentuais", "puntos porcentuales")))
+  if (key == "mcse" && workflow == "recruitment_simulation")
+    return(paste(fmt(100*z), tr("percentage points", "pontos percentuais", "puntos porcentuales")))
+  if (key %in% c("achieved_power", "previous_power", "familywise_error", "confidence_level",
+    "control_mean", "treatment_mean", "control_lower", "control_upper", "treatment_lower", "treatment_upper",
+    "superiority_probability", "deadline_probability", "deadline_lower", "deadline_upper", "threshold")
+    && workflow %in% c("dunnett_design", "crossover_be", "bayesian_binary", "recruitment_simulation"))
+    return(pct(z))
+  fmt(z)
+}
+overview <- switch(workflow,
+  dunnett_design = sprintf(tr(
+    "%s active arms and one control. Mean difference %s, known SD %s and target power %s per comparison.",
+    "%s braços ativos e um controle. Diferença de médias de %s, desvio padrão conhecido de %s e poder-alvo de %s por comparação.",
+    "%s brazos activos y un control. Diferencia de medias de %s, desviación estándar conocida de %s y potencia objetivo del %s por comparación."),
+    s$treatments, fmt(s$effect), fmt(s$sd), pct(s$power)),
+  crossover_be = sprintf(tr(
+    "AB/BA crossover. Assumed geometric mean ratio %s, limits %s to %s and within-participant CV %s.",
+    "Crossover AB/BA. Razão presumida de médias geométricas de %s, limites de %s a %s e CV intraindividual de %s.",
+    "Diseño cruzado AB/BA. Razón supuesta de medias geométricas de %s, límites de %s a %s y CV intraindividual del %s."),
+    fmt(s$ratio), fmt(s$lower), fmt(s$upper), pct(s$cv)),
+  bayesian_binary = sprintf(tr(
+    "Favorable responses in control %s/%s and treatment %s/%s. Independent Beta(%s, %s) priors.",
+    "Respostas favoráveis no controle %s/%s e no tratamento %s/%s. Distribuições a priori independentes Beta(%s, %s).",
+    "Respuestas favorables en el control %s/%s y en el tratamiento %s/%s. Distribuciones previas independientes Beta(%s, %s)."),
+    s$control_events, s$control_n, s$treatment_events, s$treatment_n, s$prior_a, s$prior_b),
+  recruitment_simulation = sprintf(tr(
+    "%s sites, %s screens per site per month, %s screening failure and %s screening rate CV.",
+    "%s centros, %s triagens mensais por centro, %s de falhas na triagem e CV de %s na taxa de triagem.",
+    "%s centros, %s evaluaciones mensuales por centro, %s de exclusiones y CV del %s en la tasa de evaluación."),
+    s$sites, fmt(s$screen_rate), pct(s$screen_failure), pct(s$rate_cv)),
+  "")
+metric <- function(k) {
+  if (k == "previous_power" && workflow == "dunnett_design")
+    return(tr("Power with one fewer per arm", "Poder com um participante a menos por braço", "Potencia con un participante menos por brazo"))
+  if (k == "previous_power" && workflow == "crossover_be")
+    return(tr("Power with one fewer per sequence", "Poder com um participante a menos por sequência", "Potencia con un participante menos por secuencia"))
+  label <- translate(k)
+  if (label == k) label <- gsub("_", " ", k, fixed = TRUE)
+  if (grepl("cost", k) && !is.null(x$data$currency)) label <- paste(label, x$data$currency)
+  label
+}
 ```
 
-## Design and results
+# `r tr("Study report","Relatório do estudo","Informe del estudio")`
 
-```{r identity, echo=FALSE}
-if (!is.null(x$project)) cat("Frozen project:", x$project$title, "\n")
+**`r tr("Exploratory analysis","Análise exploratória","Análisis exploratorio")`** · `r as.character(Sys.Date())` · OpenTrialDesign `r as.character(utils::packageVersion("OpenTrialDesign"))`
+
+```{r identity, echo=FALSE, comment=NA}
+if (!is.null(x$project)) cat(x$project$title, "\n")
+if (!nzchar(overview)) cat(x$provenance$method, "\n")
 ```
+
+## `r tr("Design and results","Desenho e resultados","Diseño y resultados")`
+
+`r overview`
+
+```{r summary, echo=FALSE}
+if (length(summary_data)) {
+  tab <- data.frame(metric = vapply(names(summary_data), metric, character(1)),
+                    value = vapply(names(summary_data), as_estimate, character(1)), row.names = NULL)
+  names(tab) <- c(tr("Measure","Medida","Medida"), tr("Estimate","Estimativa","Estimación"))
+  knitr::kable(tab, align = c("l","r"))
+} else if (is.data.frame(x$data$summary)) {
+  cat(tr("Detailed tables follow in the appendix.","As tabelas estão no apêndice.","Las tablas se incluyen en el apéndice."))
+}
+```
+
+## `r tr("Interpretation","Interpretação","Interpretación")`
+
+`r switch(workflow, dunnett_design = tr("Power is per treatment versus the shared control. Familywise error is one-sided and assumes known variance.", "O poder é marginal por comparação com o controle comum. O erro familiar é unilateral e pressupõe variância conhecida.", "La potencia es marginal por comparación con el control común. El error familiar es unilateral y supone varianza conocida."), crossover_be = tr("The AB/BA analysis requires complete pairs, justified limits and no carryover.", "O modelo AB/BA exige pares completos, limites justificados e ausência de efeito residual.", "El modelo AB/BA exige pares completos, límites justificados y ausencia de efecto residual."), bayesian_binary = tr("Intervals are marginal 95% credible intervals. The posterior decision threshold does not establish type I error control.", "Os intervalos de credibilidade de 95% são marginais. O limiar posterior não garante controle do erro tipo I.", "Los intervalos de credibilidad del 95% son marginales. El umbral posterior no garantiza el control del error tipo I."), recruitment_simulation = tr("P05 and P95 delimit the central 90% predictive range. The 95% deadline interval describes Monte Carlo precision.", "P05 e P95 delimitam os 90% centrais da distribuição preditiva. O intervalo de 95% para a probabilidade de cumprir o prazo descreve a precisão de Monte Carlo.", "P05 y P95 delimitan el 90% central de la distribución predictiva. El intervalo del 95% para la probabilidad de cumplir el plazo indica la precisión de Monte Carlo."), tr("Review the assumptions and analysis method in the appendix.", "Confira as premissas e o método no apêndice.", "Revise los supuestos y el método en el apéndice."))`
+
+> `r tr("Verify assumptions and results independently before protocol use.", "Verifique premissas e resultados de forma independente antes de usá-los no protocolo.", "Verifique los supuestos y resultados de forma independiente antes de utilizarlos en el protocolo.")`
+
+\newpage
+
+# `r tr("Technical appendix","Apêndice técnico","Apéndice técnico")`
 
 ```{r results, echo=FALSE}
 print(x)
@@ -22,35 +120,27 @@ if (!is.null(x$data$native) && length(setdiff(names(x$data), c("native", "design
   print(x$data$native)
 ```
 
-## Statistical specification
+## `r tr("Statistical specification","Especificação estatística","Especificación estadística")`
 
 ```{r assumptions, echo=FALSE}
 print(x$specification)
 ```
 
-## Methodological provenance
+## `r tr("Methodological provenance","Proveniência metodológica","Procedencia metodológica")`
 
 ```{r provenance, echo=FALSE}
 print(x$provenance)
 ```
 
-Simulated rejection and adaptation proportions use exact binomial intervals where
-reported. Intervals for mean enrollment, duration or events are approximate t-based
-Monte Carlo intervals where reported. These quantify finite simulation precision.
-They do not describe patient-level variability or uncertainty in clinical assumptions.
-At zero or all observed rejections the plug-in Monte Carlo standard error is zero.
-The exact interval still describes uncertainty in the rejection probability.
+`r tr("Monte Carlo intervals measure simulation uncertainty. They exclude uncertainty in the clinical assumptions.", "Os intervalos de Monte Carlo quantificam a incerteza da simulação. Excluem a incerteza das premissas clínicas.", "Los intervalos de Monte Carlo cuantifican la incertidumbre de la simulación. Excluyen la incertidumbre de los supuestos clínicos.")`
 
-Analytical outputs are labeled separately.
-Computational execution alone does not establish scientific validation.
-
-## Rendering environment
+## `r tr("Rendering environment","Ambiente de geração","Entorno de generación")`
 
 ```{r session, echo=FALSE}
 utils::sessionInfo()
 ```
 
-## Replay project
+## `r tr("Replay project","Projeto para reprodução","Proyecto para reproducción")`
 
 ```{r replay, echo=FALSE}
 if (!is.null(x$project)) print(x$project)

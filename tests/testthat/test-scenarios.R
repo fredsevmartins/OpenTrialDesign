@@ -66,3 +66,11 @@ test_that("cancellation handles disappearing processes but never hides other fai
   alive<-TRUE;process$kill_tree<-function()NULL
   expect_error(OpenTrialDesign:::terminate_worker(process),"could not be confirmed")
 })
+
+test_that("immediate cancellation retries a worker missing from the first tree scan", {
+  scans <- 0L
+  process <- list(kill_tree = function() scans <<- scans + 1L,
+                  is_alive = function() scans < 2L, wait = function(timeout) NULL)
+  expect_true(OpenTrialDesign:::terminate_worker(process))
+  expect_identical(scans, 2L)
+})

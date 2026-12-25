@@ -25,9 +25,9 @@ from that checkout, activate the same library with
 `source("scripts/product-library.R")` and `activate_product_library()`.
 
 For an existing R library with the package dependencies installed, use
-`R CMD INSTALL OpenTrialDesign_0.5.1.tar.gz` with the verified release archive.
+`R CMD INSTALL OpenTrialDesign_0.5.2.tar.gz` with the verified release archive.
 Install the relevant optional engines for the intended workflows. The browser
-interface requires Shiny, HTML reporting requires rmarkdown and Pandoc, and
+interface requires Shiny, Word and HTML reporting require rmarkdown and Pandoc, and
 PDF reporting additionally requires LaTeX. The repository's Docker image
 provides the application and reporting tools.
 
@@ -36,8 +36,26 @@ normal-means designs with unequal allocation and superiority, noninferiority,
 or equivalence objectives, one-sided group sequential and two-stage adaptive
 normal designs, exponential proportional-hazards planning and simulation,
 and piecewise-exponential nonproportional-hazards simulation. Choose the
-specific adapter whose assumptions match the proposed trial. Cluster,
-recurrent-event, and competing-risk designs are outside the supported scope.
+specific adapter whose assumptions match the proposed trial. The study
+planner supports equal-sized, independently randomized clusters for a continuous
+outcome. Unequal cluster sizes, recurrent events and competing risks are outside
+the supported scope.
+
+## First session
+
+Select EN, PT-BR or ES in the toolbar. Under **Example library**, search
+by ID, English title or a term in the selected language. Under **Advanced
+analyses**, select Dunnett and run the default example. Confirm 82 evaluable
+participants per arm and 328 in total. A change in the number of active
+arms marks the saved calculation as outdated. Recalculate before exporting
+if the new assumptions are intended.
+
+Open **Projects and exports** to save the project JSON, analysis CSV or
+replay script. Under **Scientific reporting**, choose the saved calculation
+and export Word, PDF or HTML. The summary uses the selected language.
+Raw output, engine diagnostics, the detailed guide and API identifiers
+retain their original language. JSON and R scripts preserve numeric precision
+and do not depend on the interface language.
 
 ## Specify the scientific question
 
@@ -267,7 +285,7 @@ larger runs than the application's 100,000-replication limit.
 session information, the exact result, the replay project when present and
 MD5 integrity checks. MD5 checks detect accidental changes, not authenticity.
 Use the Projects and exports tab to save JSON, CSV and ZIP, and Scientific
-reporting for HTML/PDF. The full guide is downloadable from the application.
+reporting for Word, HTML and PDF. The full guide is downloadable from the application.
 
 See the repository deployment guide for local, container and batch commands.
 The version-1 example catalog is now explicitly defined by the installed
@@ -296,7 +314,16 @@ comparison$data$summary
 ```
 
 Any supported project can be executed in a batch; the grid helper varies scalar
-parameters. Simulation seeds increment deterministically by row unless
+parameters. Use full names for categorical choices in projects and JSON files,
+such as `fisher` and `noninferiority`. The importer rejects abbreviations.
+
+The comparison table and CSV include frozen assumptions in columns such as
+`input_effect` and `input_power`. Multi-value inputs use JSON arrays. The
+`seed` column holds the base seed. For non-PH simulations, `simulation_seed`
+identifies the seed for each profile. With a starting seed of 42, the first
+two non-PH projects use pairs (42, 43) and (44, 45).
+
+Simulation seeds increment deterministically by row unless
 `seed_strategy="preserve"` is explicitly selected. Explicitly varying seeds
 requires preserve. Reusing seeds does not establish independence between
 scenario estimates. Information vectors require constructing separate projects.
@@ -345,6 +372,48 @@ are downloadable in the app and installed validation folder. Use
 to explicitly evaluate a conditional Fisher test. Its conservatism can reduce
 power. Approximate sample sizing remains separate; increasing the simulation
 count cannot repair miscalibration. Results and reports retain this distinction.
+
+## Binary calibration and Fisher planning
+
+```{r}
+binary <- trial_spec("binary", p_control = .30, effect = .15)
+result_table(binary_calibration(binary, 163))
+fisher_sample_size(binary, max_n = 300, loss = .15)
+sample_size(trial_spec(), loss = .15)
+mc_replications(.005, probability = .80)
+```
+
+Both arms have independent binomial counts and equal evaluable enrollment.
+The calibration table sums probabilities of rejecting outcomes for the
+uncorrected score and Fisher tests. Equality-null rejection uses the control
+risk specified in the design. Change that risk to investigate other nulls.
+The Fisher calculation integrates conditional rejection regions over the
+binomial sampling distributions. Equal arm sizes give symmetric conditional
+tails for the probability-ordered two-sided test.
+
+Fisher sizing examines every integer from two up to the specified limit
+(default 300, maximum 1000 per arm). If none attains the target the search
+reports failure. Power can dip at the next integer. Check the actual planned
+size before use. Calibration accepts sizes from two to 1000 per arm.
+Portable projects use `fixed_calibration` with `n_per_arm` and `fixed_fisher`
+with `max_n`.
+
+For fixed sizing, `loss` is the expected fraction lost per arm. Divide each
+evaluable count by expected retention and round up separately. The reported
+power assumes the planned evaluable counts. Extra recruitment cannot
+guarantee those counts or remove bias from informative losses.
+
+For independent simulation replications, the precision helper rounds up
+the normal approximation z² p(1-p) / h², with a minimum of two. Choose h as a
+fraction in R or percentage points in Shiny. The default p of 0.5 maximizes
+variance. Choose the count before simulation. The exact interval at the end
+may have a different half-width.
+
+Use `export_script(execute_project(project), "replay.R")` for a single
+frozen project. The script embeds its JSON, checks R and package versions,
+and applies the recorded random number generators. Install the package and
+engines first. Review any version warnings. Run scripts only from trusted
+sources. Use JSON to exchange untrusted project data.
 
 ## Unequal normal allocation and clinical margin tests
 
@@ -414,3 +483,86 @@ Brilleman SL, Wolfe R, Moreno-Betancur M, Crowther MJ (2021). Simulating
 survival data using the simsurv R package. *Journal of Statistical Software*,
 97(3), 1-27. Use `citation("rpact")`, `citation("gsDesign")`,
 `citation("survival")` and `citation("simsurv")` for current engine citations.
+
+## Study planner and operational estimates
+
+All statistical designs here use two equally allocated arms and a single
+final analysis. Sample sizes are evaluable participants. Each method finds
+the smallest integer number of independent units per arm meeting the target
+under its analytical model. The previous power refers to one fewer independent
+unit per arm when that allocation is admissible.
+
+* **ANCOVA.** Specify the marginal outcome SD, the number of baseline
+  regression coefficients k and the within-arm fraction of variation they
+  explain. The residual variance is $SD^2(1-R^2)$. The conditional model
+  uses a two-sided noncentral t calculation with $2n-2-k$ degrees of freedom.
+  Covariates are assumed balanced across arms with common regression slopes
+  and normal errors. Check uncertainty in R squared and random imbalance.
+* **Binary noninferiority.** Higher response rates are favorable. The null is
+  $p_T-p_C \leq -M$ with positive prespecified absolute margin M. A margin
+  of 0.10 represents ten percentage points. The Farrington-Manning planning
+  approximation fits the expected binomial likelihood under the boundary
+  constraint. The critical value uses the resulting null variance and power
+  uses the alternative variance. This is an asymptotic score calculation.
+  Prespecify a clinically justified margin and verify finite-sample performance
+  separately. A count screen cannot establish calibration.
+* **Cluster randomization.** For equal cluster size m and ICC rho, cluster
+  means have variance $SD^2[1+(m-1)\rho]/m$. With g independent clusters
+  per arm the two-sided t test has $2g-2$ degrees of freedom. The calculation
+  assumes normal cluster means, exchangeable correlation and no cluster loss.
+  Unequal sizes, longitudinal measurements and stepped wedges need another model.
+
+```{r}
+ancova_design(r_squared = .25, covariates = 1)
+binary_ni_design(p_control = .70, p_treatment = .70, margin = .10)
+cluster_design(cluster_size = 20, icc = .05)
+recruitment_plan(n_total = 128, sites = 4, screen_rate = 5, screen_failure = .20)
+```
+
+For a combined statistical and operational project, set
+`include_operations = TRUE` in the parameters of any of the three designs.
+The Shiny planner enables the budget by default. The R project API requires
+explicit opt-in. Standalone `recruitment_plan` accepts a manual randomized
+count instead. All sites start together. Screens are the randomized count
+divided by the expected screening yield, rounded up. Divide screens by
+monthly throughput across sites for recruitment duration. Add startup and
+follow-up after the last randomization to obtain total months. This assumes
+no post-randomization losses. Allow separately for attrition, varying site
+activation dates, cluster recruitment logistics, overhead and uncertainty.
+The budget sums activation costs per site, screening costs per person screened
+and costs per randomized participant. Currency codes label the input amounts.
+No prices or exchange rates are retrieved.
+
+## Advanced analyses
+
+These examples use synthetic inputs. Review the assumptions and verify
+results independently before use in a protocol.
+
+* **Dunnett** uses a single upper critical value for 2 to 20 treatments.
+  Equal allocation and a shared control imply a correlation of 0.5 between
+  contrasts. Conditional normal integration controls the one-sided familywise
+  error for known common SD. The power target applies separately to each
+  comparison. Joint success and estimated variance require other methods.
+* **Crossover** uses PowerTOST for a two-period, two-sequence AB/BA design.
+  Enter a fractional within-subject CV and a test/reference geometric mean
+  ratio. Specify justified limits, adequate washout and a missing-data plan.
+  The reported size counts evaluable participants with both measurements.
+* **Bayesian binary comparison** treats a response as favorable. Each arm
+  updates an independent Beta(a, b) prior to Beta(a + responses, b + failures).
+  The probability that treatment exceeds control uses a finite beta sum.
+  The decision threshold needs separate operating-characteristic assessment.
+* **Recruitment** draws a common mean-one lognormal rate multiplier for each
+  simulated study. Sites open together, with independent eligibility decisions.
+  Direct costs cover activation, screening and randomized participants.
+  The deadline includes startup and final follow-up. The 5th and 95th
+  percentiles describe variation across studies. The 95% Monte Carlo interval
+  quantifies simulation precision for the estimated deadline probability.
+
+```{r advanced-examples, eval=FALSE}
+dunnett_design(treatments = 3, effect = .5, sd = 1)
+crossover_be(cv = .2, ratio = .95)
+bayesian_binary(control_events = 30, treatment_events = 45)
+x <- execute_project(trial_project("recruitment_simulation",
+  list(rate_cv = .25, nsim = 5000, seed = 2026), "Recruitment"))
+render_report(x, "recruitment.docx", "docx", language = "es")
+```

@@ -4,14 +4,16 @@
 \alias{render_report}
 \title{Render a methodological report}
 \usage{
-render_report(x, file, format = c("html", "pdf"))
+render_report(x, file, format = c("html", "docx", "pdf"), language = "en")
 }
 \arguments{
 \item{x}{An otd_result.}
 
-\item{file}{Destination .html or .pdf file.}
+\item{file}{Destination HTML, Word or PDF file.}
 
-\item{format}{Either "html" or "pdf". PDF requires an installed LaTeX engine.}
+\item{format}{One of "html", "docx" or "pdf". PDF requires an installed LaTeX engine.}
+
+\item{language}{Report narrative language, "en", "pt-BR" or "es".}
 }
 \value{
 Absolute output path invisibly.

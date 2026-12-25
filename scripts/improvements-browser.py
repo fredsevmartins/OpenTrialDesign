@@ -20,7 +20,7 @@ with sync_playwright() as p:
   assert not report['violations'],json.dumps(report['violations'],indent=2)
  page.get_by_role('tab',name='Design configuration',exact=True).click()
  page.locator('#scientific-contract > summary').click()
- assert 'two-sided' in page.locator('#scientific-contract').inner_text()
+ page.locator('#scientific-contract').get_by_text('two-sided',exact=False).first.wait_for()
  page.locator('#effect').fill('-0.3')
  page.locator("#alternative").select_option("less")
  page.wait_for_function("document.querySelector('#scientific-contract').textContent.includes('H1: effect < 0')")
@@ -42,6 +42,7 @@ with sync_playwright() as p:
  with page.expect_download() as info:page.locator('#comparison_csv').click()
  target=out/'sensitivity-browser.csv';info.value.save_as(str(target))
  rows=list(csv.DictReader(target.read_text().splitlines()));assert len({r['scenario'] for r in rows})==4
+ assert {(float(r['input_effect']),float(r['input_power'])) for r in rows}=={(.3,.8),(.5,.8),(.3,.9),(.5,.9)}
  values={r['scenario']:float(r['value']) for r in rows if r.get('metric')=='n_per_arm'}
  assert values['S001']>values['S002'] and values['S003']>values['S001']
  with page.expect_download() as info:page.locator('#comparison_bundle').click()

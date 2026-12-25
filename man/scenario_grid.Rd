@@ -17,7 +17,8 @@ scenario_grid(
 \item{vary}{Named list of nonempty atomic vectors of parameter values.
 Vector-valued information fractions cannot be varied by this helper.}
 
-\item{seed_strategy}{Increment simulation seeds by row, or preserve them.}
+\item{seed_strategy}{Increment seeds by two per non-PH row (null and
+alternative) and by one for other workflows, or preserve the supplied seeds.}
 
 \item{max_scenarios}{Maximum grid size (at most 1000).}
 }

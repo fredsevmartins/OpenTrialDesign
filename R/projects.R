@@ -1,8 +1,17 @@
 project_arguments <- function(workflow) {
+  if (workflow %in% names(advanced_methods())) return(names(formals(advanced_methods()[[workflow]])))
+  fn <- planning_methods()[[workflow]]
+  if (!is.null(fn)) {
+    keys <- names(formals(fn))
+    if (workflow == "recruitment_plan") return(keys)
+    return(c(keys, "include_operations", setdiff(names(formals(recruitment_plan)), "n_total")))
+  }
   fixed <- c("endpoint", "effect", "sd", "p_control", "alpha", "power", "alternative")
   switch(workflow,
     example = c("id", "nsim", "seed", "enrollment_rule"),
-    fixed_sample_size = fixed,
+    fixed_sample_size = c(fixed, "loss"),
+    fixed_calibration = c(fixed, "n_per_arm"),
+    fixed_fisher = c(fixed, "max_n", "loss"),
     fixed_power = c(fixed, "n_per_arm"),
     fixed_simulation = c(fixed, "n_per_arm", "nsim", "seed", "null", "binary_test"),
     means_design=names(formals(means_design)),
@@ -15,9 +24,25 @@ project_arguments <- function(workflow) {
     survival_simulation = names(formals(simulate_survival)),
     fail("unknown project workflow"))
 }
-project_workflows <- c("example", "fixed_sample_size", "fixed_power", "fixed_simulation",
+project_workflows <- c("dunnett_design", "crossover_be", "bayesian_binary", "recruitment_simulation",
+  "ancova_design", "binary_ni_design", "cluster_design", "recruitment_plan",
+  "example", "fixed_calibration", "fixed_fisher", "fixed_sample_size", "fixed_power", "fixed_simulation",
   "sequential_design", "sequential_means", "adaptive_simulation",
   "survival_design", "survival_simulation", "means_design", "means_simulation", "nonph_simulation")
+# Project values are shared by review, execution and export. Reject prefixes
+# here before an engine's match.arg() can silently expand them.
+project_choices <- list(
+  currency = c("BRL", "USD", "EUR"),
+  endpoint = c("normal", "binary"),
+  alternative = c("two.sided", "greater", "less"),
+  engine = c("gsDesign", "rpact"),
+  spending = c("OF", "Pocock"),
+  futility = c("none", "binding", "nonbinding"),
+  binary_test = c("score", "fisher"),
+  hypothesis = c("noninferiority", "equivalence", "superiority"),
+  enrollment_rule = c("balanced_integer", "legacy_continuous")
+)
+
 project_defaults <- function(workflow) {
   defaults <- function(fn) {
     values <- formals(fn)
@@ -28,12 +53,25 @@ project_defaults <- function(workflow) {
       if (is.character(value) && length(value)>1) value[1] else value
     })
   }
+  if (workflow %in% names(advanced_methods())) return(defaults(advanced_methods()[[workflow]]))
+  fn <- planning_methods()[[workflow]]
+  if (!is.null(fn)) {
+    if (workflow == "recruitment_plan") return(defaults(fn))
+    ops <- defaults(recruitment_plan)
+    ops$n_total <- NULL
+    return(c(defaults(fn), list(include_operations = FALSE), ops))
+  }
   fixed <- defaults(trial_spec)
+  binary <- fixed
+  binary$endpoint <- "binary"
+  binary$effect <- .15
   switch(workflow, example = list(id="TD-001",nsim=1000,seed=2026),
     means_design=defaults(means_design),
     means_simulation=defaults(simulate_means_design),
     nonph_simulation=defaults(simulate_nonph),
     fixed_sample_size = fixed,
+    fixed_calibration = c(binary, list(n_per_arm = 64)),
+    fixed_fisher = c(binary, list(max_n = 300, loss = 0)),
     fixed_power = c(fixed, list(n_per_arm=64)),
     fixed_simulation = c(fixed, list(n_per_arm=64), defaults(simulate_trial)),
     sequential_design = defaults(sequential_design),
@@ -45,7 +83,8 @@ project_defaults <- function(workflow) {
 #' Create a portable, non-executable trial project
 #'
 #' Projects are versioned JSON-compatible specifications. Construction validates
-#' schema, argument names and primitive value types. Scientific domain checks
+#' schema, argument names, primitive types and exact categorical choices.
+#' Use full option names (for example, "fisher" instead of "f"). Scientific domain checks
 #' run in the corresponding engine when execute_project is called. Imports
 #' never evaluate R expressions or deserialize executable R objects.
 #' @param workflow One of the workflows shown in the examples.
@@ -68,13 +107,16 @@ trial_project <- function(workflow = "fixed_sample_size", parameters = list(),
     fail("parameters must be a uniquely named list")
   unknown <- setdiff(names(parameters), project_arguments(workflow))
   if (length(unknown)) fail(paste("unknown project parameters:", paste(unknown, collapse = ", ")))
-  chars <- c("id", "endpoint", "alternative", "engine", "spending", "futility", "binary_test", "hypothesis", "enrollment_rule")
-  logicals <- "null"
+  chars <- c("id", names(project_choices))
+  logicals <- c("null", "include_operations")
   for (key in names(parameters)) {
     value <- parameters[[key]]
     if (is.null(value) && key %in% c("events","n_control","n_treatment")) next
     if (key %in% chars) {
       if (!is.character(value) || length(value) != 1 || is.na(value)) fail(paste(key, "must be one string"))
+      choices <- project_choices[[key]]
+      if (!is.null(choices) && !value %in% choices)
+        fail(paste(key, "must be one of", paste(choices, collapse = ", ")))
     } else if (key %in% logicals) {
       if (!is.logical(value) || length(value) != 1 || is.na(value)) fail(paste(key, "must be logical"))
     } else {
@@ -87,9 +129,9 @@ trial_project <- function(workflow = "fixed_sample_size", parameters = list(),
   if (workflow == "example" && frozen$id %in% c("TD-020", "TD-021") && is.null(frozen$enrollment_rule)) {
     frozen$enrollment_rule <- "balanced_integer"
   }
-  if (!is.null(frozen$enrollment_rule)) {
-    frozen$enrollment_rule <- match.arg(frozen$enrollment_rule, c("balanced_integer", "legacy_continuous"))
-  }
+  if (workflow %in% c("fixed_calibration", "fixed_fisher") && frozen$endpoint != "binary")
+    fail("A binary endpoint is required")
+  if (!is.null(frozen$loss)) check_loss(frozen$loss)
   structure(list(format = "OpenTrialDesign-project", schema_version = 1L,
     created_with = as.character(utils::packageVersion("OpenTrialDesign")),
     title = title, workflow = workflow, parameters = frozen), class = "otd_project")
@@ -110,11 +152,18 @@ check_project <- function(project) {
 execute_project <- function(project) {
   check_project(project)
   args <- project$parameters; workflow <- project$workflow
-  if (startsWith(workflow, "fixed_")) {
-    keys <- intersect(names(args), project_arguments("fixed_sample_size"))
+  if (workflow %in% names(advanced_methods())) {
+    x <- do.call(advanced_methods()[[workflow]], args)
+  } else if (workflow %in% names(planning_methods())) {
+    x <- run_study_plan(workflow, args)
+  } else if (startsWith(workflow, "fixed_")) {
+    keys <- intersect(names(args), names(formals(trial_spec)))
     spec <- do.call(trial_spec, args[keys])
     rest <- args[setdiff(names(args), keys)]
-    x <- switch(workflow, fixed_sample_size = sample_size(spec),
+    x <- switch(workflow,
+      fixed_sample_size = do.call(sample_size, c(list(spec = spec), rest)),
+      fixed_calibration = binary_calibration(spec, args$n_per_arm),
+      fixed_fisher = fisher_sample_size(spec, args$max_n, args$loss),
       fixed_power = do.call(trial_power, c(list(spec = spec), rest)),
       fixed_simulation = do.call(simulate_trial, c(list(spec = spec), rest)))
   } else {
@@ -214,6 +263,7 @@ export_bundle <- function(x, file, include_report = TRUE) {
   writeLines(utils::capture.output(utils::sessionInfo()), file.path(scratch, "session.txt"))
   if (!is.null(x$project)) {
     write_project(x$project, file.path(scratch, "project.json"))
+    export_script(x, file.path(scratch, "replay.R"))
     utils::write.csv(review_project(x$project),file.path(scratch,"scientific-review.csv"),row.names=FALSE)
   }
   if (identical(x$kind,"scenario sensitivity analysis")) {

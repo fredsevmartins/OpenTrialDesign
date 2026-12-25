@@ -1,23 +1,22 @@
-## OpenTrialDesign 0.5.1
+## OpenTrialDesign 0.5.2
 
-This release modernizes the R Shiny interface across all 14 modules. It adds
-responsive sidebar navigation, scientific assumptions and technical details
-panels, engine-backed planning views, and explicit status for frozen results.
-It also corrects balanced integer adaptive enrollment and working versus
-imported project integrity, including replay and export.
+This version adds a study planner, four advanced analyses, a searchable
+multilingual library and Word reporting. It includes ANCOVA, binary
+noninferiority, equal-sized clusters, Fisher planning, binary calibration,
+loss adjustment and Monte Carlo precision planning.
 
-### Scientific evidence
+- Compare equally sized normal arms against one shared control with a
+  one-sided Dunnett adjustment and known variance. Power is per comparison.
+- Plan balanced two-period AB/BA bioequivalence with PowerTOST.
+- Estimate posterior superiority from aggregate binary responses.
+- Simulate recruitment time and direct cost under uncertain screening rates.
+- Save frozen project JSON, CSV, replay scripts and HTML, Word or PDF reports.
 
-- The original numerical suite recorded **73 passes**, **two retained binary
-  calibration failures**, and **two checks outside the implemented model scope**.
-- All **34 scientific examples** executed. The full installed R and browser
-  regression suites passed, and local Docker build and Shiny startup were verified.
-- The uncorrected binary score test can exceed nominal alpha in finite samples.
-  Exact enumeration gives about 5.69% rejection at nominal 5% for 50 participants
-  per arm at common event probability 0.5. Binary sizing remains approximate.
-- OpenTrialDesign supports exploratory pharmaceutical planning. The tested
-  scope establishes no regulatory approval, clinical qualification, or scientific
-  certification.
+Existing projects should use full categorical values. Archived non-PH
+projects retain their seeds. Newly generated non-PH grids reserve two seeds
+per row by default. The uncorrected binary score test can exceed nominal
+alpha even with adequate cell counts. Check calibration at the planned
+enrollment. Verify methods independently before using a design in a protocol.
 
-[README and Docker instructions](https://github.com/fredsevmartins/OpenTrialDesign/blob/v0.5.1/README.md) ·
-[Scientific evidence and limitations](https://github.com/fredsevmartins/OpenTrialDesign/blob/v0.5.1/audit/PUBLICATION.md)
+[Installation](https://github.com/fredsevmartins/OpenTrialDesign/blob/v0.5.2/deployment/README.md)
+· [Verification](https://github.com/fredsevmartins/OpenTrialDesign/blob/v0.5.2/docs/VERIFICATION-0.5.2.md)

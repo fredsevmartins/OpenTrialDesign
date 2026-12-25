@@ -15,7 +15,37 @@ review_project <- function(project) {
   fields<-list(Workflow=w,Review="Specification review only; engine checks occur on execution",
     Validation="No independent scientific or protocol-specific validation is claimed",
     Allocation="1:1 control:treatment")
-  if(w%in%c("means_design","means_simulation")){
+  if (w %in% names(advanced_methods())) {
+    fields$Allocation <- NULL
+    fields$Method <- switch(w,
+      dunnett_design = "One-sided Dunnett z comparisons to a common control. Known SD, balanced arms, marginal power.",
+      crossover_be = "Balanced AB/BA log-scale TOST with paired outcomes, adequate washout and no carryover.",
+      bayesian_binary = "Independent beta-binomial posteriors. Higher response is favorable. Threshold is not a type I error rate.",
+      recruitment_simulation = "Poisson screening, common lognormal rate multiplier and independent eligibility. Deadline includes startup and follow-up.")
+    for (key in setdiff(names(p), c("power","seed","nsim"))) fields[[key]] <- text(p[[key]])
+  } else if (w %in% names(planning_methods())) {
+    if (w == "recruitment_plan") {
+      fields$Allocation <- NULL
+      fields$Randomized <- p$n_total
+    } else {
+      fields$Hypothesis <- if (w == "binary_ni_design")
+        paste("Higher response is better. H0: treatment minus control <=", -p$margin)
+        else "Two-sided mean superiority. H0: treatment minus control = 0"
+      fields$Alpha <- paste(p$alpha, if (w == "binary_ni_design") "one-sided" else "two-sided")
+      fields$Model <- switch(w,
+        ancova_design = paste("Balanced ANCOVA, baseline coefficients", p$covariates,
+          "within-arm R squared", p$r_squared, "effect", p$effect, "SD", p$sd),
+        binary_ni_design = paste("Constrained score approximation, control", p$p_control,
+          "treatment", p$p_treatment, "prespecified clinical margin", p$margin),
+        cluster_design = paste("Equal cluster sizes", p$cluster_size, "ICC", p$icc,
+          "effect", p$effect, "SD", p$sd, "pooled t test of cluster means"))
+    }
+    if (w == "recruitment_plan" || isTRUE(p$include_operations)) {
+      fields$Recruitment <- paste(p$sites, "sites,", p$screen_rate, "screens/site/month, failure fraction",
+        p$screen_failure, "startup and follow-up months", p$startup_months, "and", p$followup_months)
+      fields$Costs <- paste(p$currency, "per site, screen and participant", p$cost_site, p$cost_screen, p$cost_patient)
+    }
+  } else if(w%in%c("means_design","means_simulation")){
     fields$Allocation<-if(w=="means_design"&&is.null(p$n_control))paste("Planned treatment/control ratio",p$allocation_ratio) else
       paste("Treatment",p$n_treatment,"; control",p$n_control)
     fields<-c(fields,list(Statistical_contrast="Treatment minus control normal mean",Effect=text(p$effect),Nuisance=paste("Common SD",p$sd),
@@ -50,6 +80,11 @@ review_project <- function(project) {
       Assumptions=if(p$endpoint=="normal")"Independent normal observations; common variance; pooled t test" else if (w == "fixed_simulation" && p$binary_test == "fisher")
         "Independent Bernoulli observations; conditional Fisher exact test conditions on the total number of responses"
       else "Independent Bernoulli observations; uncorrected score method; finite-sample error can differ from nominal"))
+    if (w == "fixed_calibration")
+      fields$Assumptions <- "Independent binomial counts. Enumerated score and Fisher rejection at the specified null and alternative risks."
+    if (w == "fixed_fisher")
+      fields$Assumptions <- paste("Conditional Fisher exact test. Search from 2 through", p$max_n, "evaluable participants per arm.")
+    if (!is.null(p$loss)) fields$Loss <- paste("Expected fraction lost in each arm", p$loss)
   } else if(w%in%c("sequential_design","sequential_means")){
     fields<-c(fields,list(Statistical_contrast=if(w=="sequential_means")"Treatment minus control normal mean" else "Positive canonical drift (no endpoint-specific enrollment)",
       Hypothesis="H0: effect <= 0; H1: effect > 0",Alpha=paste(p$alpha,"one-sided upper efficacy tail"),
@@ -90,7 +125,7 @@ review_project <- function(project) {
     fields$Expected_cell_counts<-paste("Minimum expected successes/failures per arm:",signif(minimum,4),
       if(minimum<5)"; sparse counts: asymptotic calibration may be poor" else "; this count diagnostic does not establish calibration")
   }
-  if(identical(p$endpoint,"binary")&&!is.null(p$binary_test))fields$Binary_analysis<-if(p$binary_test=="fisher")"Explicit conditional Fisher exact test; sample size planning remains asymptotic" else "Uncorrected asymptotic score test"
+  if(identical(p$endpoint,"binary")&&!is.null(p$binary_test))fields$Binary_analysis<-if(p$binary_test=="fisher")"Explicit conditional Fisher exact test; default sample size planning remains asymptotic. Use fisher_sample_size for matched planning" else "Uncorrected asymptotic score test"
   if(!is.null(p$power))fields$Target_power<-text(p$power)
   if(!is.null(p$n_per_arm))fields$Enrollment<-paste(p$n_per_arm,"per arm")
   if(!is.null(p$null))fields$Scenario<-if(p$null)"Equality null" else "Alternative"

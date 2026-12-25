@@ -44,7 +44,7 @@ run('install',['R','CMD','INSTALL','--install-tests','-l',str(lib),str(tar)])
 run('check',['R','CMD','check',str(tar)])
 checklog=source/'OpenTrialDesign.Rcheck/00check.log'
 if 'Status: OK' not in checklog.read_text():raise SystemExit('R CMD check did not finish with Status: OK')
-for name in ['run-examples','scientific-reference','product-scientific-reference','stress-validation','method-reference']:
+for name in ['run-examples','scientific-reference','product-scientific-reference','stress-validation','method-reference','advanced-reference','verify-binary-planning']:
  run(name,['Rscript','scripts/'+name+'.R'])
 # Isolated worker app and actual browser/PDF acceptance.
 with socket.socket() as sock:sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]
@@ -61,7 +61,7 @@ try:
  else:raise RuntimeError('Application did not become ready.')
  extra={'OTD_APP_URL':url,'OTD_TEST_PDF':'1','AXE_CORE_PATH':str(axe)}
  if a.chromium:extra['CHROMIUM_PATH']=a.chromium
- for name in ['product-browser','improvements-browser','method-browser']:
+ for name in ['product-browser','improvements-browser','method-browser','planner-browser']:
   run(name,[sys.executable,'scripts/'+name+'.py'],extra=extra)
 finally:
  app.terminate()
@@ -94,11 +94,11 @@ summary={'version':version,'source_commit':sha,'verification':'local execution; 
  'platform':platform.platform(),'dependency_versions':'all locked installed versions matched; not a clean-OS restore',
  'r_cmd_check':'Status: OK','unit_tests':{'fail':counts[0],'warn':counts[1],'skip':counts[2],'pass':counts[3]},'browser_workflows':{},'scientific_reference_rows':{},
  'not_verified':['Windows','macOS','clean-container execution','new published container image','independent scientific qualification']}
-for file in ['product-browser.json','improvements-browser.json','method-browser.json']:
+for file in ['product-browser.json','improvements-browser.json','method-browser.json','planner-browser.json']:
  data=json.loads((source/'validation'/file).read_text());checks=data['checks']
  if not all(x['passed'] for x in checks) or data['javascript_errors']:raise RuntimeError('Browser evidence failed')
  summary['browser_workflows'][file]=len(checks)
-for file in ['scientific-reference.csv','product-scientific-reference.csv','method-reference.csv']:
+for file in ['scientific-reference.csv','product-scientific-reference.csv','method-reference.csv','advanced-reference.csv']:
  rows=list(csv.DictReader((source/'validation'/file).open()))
  if not rows or not all(r['passed']=='TRUE' for r in rows):raise RuntimeError('Reference evidence failed')
  summary['scientific_reference_rows'][file]=len(rows)
