@@ -110,6 +110,7 @@ fixed_controls <- div(id = "fixed-controls",
     numericInput("power", "Target power", 0.8, min = 0.5, max = 0.99)),
   parameter_group("Enrollment configuration",
     numericInput("n", "Participants per arm for power evaluation", 64, min = 2),
+    numericInput("loss_pct", "Expected losses per arm (%) for sizing", 0, min = 0, max = 99, step = 1),
     description = "The fixed design uses two equally sized arms. This enrollment also applies to fixed-design simulations."),
   actionButton("calculate", "Calculate design", icon = decorative_icon("calculator"), class = "btn-primary"))
 
@@ -135,9 +136,17 @@ sample_size_page <- tabPanel("Sample size and power",
       h2(id = "sample-input-title", "Study parameters"),
       p(class = "otd-workspace-note", "Live inputs"),
       div(id = "sample-input-slot"),
+      conditionalPanel("input.endpoint === 'binary'",
+        parameter_group("Exact binary methods",
+          actionButton("calibrate", "Compare tests at configured enrollment"),
+          numericInput("fisher_limit", "Fisher search limit per arm", 300, min = 2, max = 1000),
+          actionButton("plan_fisher", "Plan with Fisher’s exact test"),
+          description = "Use the evaluation size above for calibration. The Fisher search starts at two per arm.")),
       div(id = "sample-review-slot")),
     tags$section(class = "otd-study-results", `aria-labelledby` = "sample-results-title",
       h2(id = "sample-results-title", "Scientific results"),
+      conditionalPanel("input.endpoint === 'binary'",
+        uiOutput("exact_results")),
       uiOutput("fixed_result_summary"),
       conditionalPanel("output.has_fixed_plan",
         tags$section(class = "otd-card otd-sample-figure",
@@ -160,7 +169,7 @@ nav_groups <- list(
 
 report_source_home <- div(id = "report-source-home",
   div(id = "report-source-control",
-    native_select("report_source", "Calculated result", c("Fixed sample size"="fixed", "Fixed power"="power", "Sequential boundaries"="seq", "Sequential enrollment"="seqsample", "Adaptive simulation"="adaptive", "Survival planning"="survival", "Fixed simulation"="sim", "Survival simulation"="survsim", "Imported project"="imported", "Example"="example", "Normal margin design"="means", "Margin simulation"="means_mc", "Non-PH survival simulation"="nonph"))))
+    native_select("report_source", "Calculated result", c("Fixed sample size"="fixed", "Fixed power"="power", "Binary calibration"="calibration", "Fisher sample size"="fisher", "Sequential boundaries"="seq", "Sequential enrollment"="seqsample", "Adaptive simulation"="adaptive", "Survival planning"="survival", "Fixed simulation"="sim", "Survival simulation"="survsim", "Imported project"="imported", "Example"="example", "Normal margin design"="means", "Margin simulation"="means_mc", "Non-PH survival simulation"="nonph"))))
 
 analysis_page <- function(page, description, glyph, controls, results,
                           control_title = "Configuration", result_title = "Results") {
@@ -321,8 +330,12 @@ workspace <- tabsetPanel(id = "workspace", type = "pills", selected = "Dashboard
         checkboxInput("null", "Equality-null scenario", TRUE),
         conditionalPanel("input.endpoint === 'binary'",
           native_select("binary_test", "Binary analysis (explicit choice)", c("Asymptotic score" = "score", "Conditional Fisher exact" = "fisher")),
-          helpText("Fisher is an alternative simulation analysis. Fixed sample-size planning remains asymptotic."))),
+          helpText("For matched Fisher sizing, use the Fisher planner in Sample size and power."))),
       div(id = "simulation-controls-slot"),
+      parameter_group("Monte Carlo precision",
+        numericInput("mc_width", "Desired 95% half-width (percentage points)", 1, min = .01, max = 25, step = .1),
+        uiOutput("mc_advice"), actionButton("apply_mc", "Use suggested replications"),
+        description = "Normal approximation at 50% rejection, where variance is largest. The final exact interval can be wider."),
       actions(actionButton("simulate", "Start fixed trial simulation", class = "btn-primary"))),
     tagList(uiOutput("simulation_summary"),
       conditionalPanel("output.has_simulation_plot",
@@ -406,7 +419,7 @@ workspace <- tabsetPanel(id = "workspace", type = "pills", selected = "Dashboard
     tagList(
       result_card("Methods and interpretation", "Scientific boundaries for supported workflows", "book-open",
         tags$dl(class = "otd-guide-topics",
-          tags$dt("Fixed and binary designs"), tags$dd("Fixed design assumes equal allocation. Binary sample-size planning is asymptotic. Review sparse counts and select the simulation analysis explicitly."),
+          tags$dt("Fixed and binary designs"), tags$dd("Fixed design assumes equal allocation. Default binary planning is asymptotic. Fisher sizing is available separately. Review sparse counts and select the simulation analysis explicitly."),
           tags$dt("Sequential and adaptive designs"), tags$dd("Sequential alpha is one-sided and binding futility must be followed. Adaptive resizing uses the prespecified inverse-normal procedure."),
           tags$dt("Survival and clinical margins"), tags$dd("Proportional-hazards planning assumes exponential survival and independent censoring. Non-PH logrank rejection does not establish benefit at every time. Justify clinical margins in advance."),
           tags$dt("Reproducibility and validation"), tags$dd("Freeze the specification, record the seed and software versions, and replay the saved project. A successful calculation does not establish independent scientific validation."))),
@@ -709,9 +722,58 @@ server <- function(input, output, session) {
   }
   fixed<-reactive(planned("fixed"));power_result<-reactive(planned("power"))
   seq<-reactive(planned("seq"));seqsample<-reactive(planned("seqsample"));surv<-reactive(planned("survival"))
+  loss_fraction <- reactive(value(input$loss_pct, 0) / 100)
+  sizing_parameters <- reactive({
+    pars <- fixed_parameters()
+    if (!identical(loss_fraction(), 0)) pars$loss <- loss_fraction()
+    pars
+  })
+  calibration_project <- reactive(make_project("fixed_calibration",
+    c(fixed_parameters(), list(n_per_arm = value(input$n, 64))), "Binary calibration"))
+  fisher_project <- reactive(make_project("fixed_fisher",
+    c(sizing_parameters(), list(max_n = value(input$fisher_limit, 300))), "Fisher sample size"))
+  observeEvent(input$calibrate, eager("calibration", execute_project(calibration_project())))
+  observeEvent(input$plan_fisher, eager("fisher", execute_project(fisher_project())))
+  recruitment_note <- function(d) {
+    if (!is.null(d$loss)) p(paste0("With ", percent_label(d$loss), " expected losses, recruit ",
+      number_label(d$recruit_per_arm), " per arm (", number_label(d$recruit_total),
+      " total). Power assumes the evaluable counts. Inflation cannot correct missing-data bias."))
+  }
+  output$exact_results <- renderUI({
+    a <- planning$calibration
+    b <- planning$fisher
+    tagList(
+      if (!is.null(planning_errors$calibration)) calculation_issue(planning_errors$calibration, "Calibration failed")
+      else if (!is.null(a)) result_card("Binary calibration", "Rejection probability at fixed enrollment", "table",
+        snapshot_status(project_changed(a$project, calibration_project())),
+        div(class = "otd-table-wrap", tableOutput("exact_table")),
+        p("Null rejection is evaluated at the specified control risk. The score test can exceed nominal alpha.")),
+      if (!is.null(planning_errors$fisher)) calculation_issue(planning_errors$fisher, "Fisher planning failed")
+      else if (!is.null(b)) result_card("Fisher sample size", "First qualifying equal-arm design", "calculator",
+        snapshot_status(project_changed(b$project, fisher_project())),
+        p(strong(paste(number_label(b$data$n_per_arm), "evaluable participants per arm")),
+          paste0(" (", number_label(b$data$n_total), " total) for ", percent_label(b$data$achieved_power),
+            " power at target ", percent_label(b$specification$power), ".")),
+        p(paste("Equality-null rejection", percent_label(b$data$null_rejection),
+          "at control risk", percent_label(b$data$null_risk))),
+        recruitment_note(b$data),
+        p("Power may decrease at larger sizes. Recheck any revised enrollment.")))
+  })
+  output$exact_table <- renderTable(result_table(req(planning$calibration)), digits = 5)
+  mc_count <- reactive(mc_replications(value(input$mc_width, 1) / 100))
+  output$mc_advice <- renderUI(tryCatch({
+    n <- mc_count()
+    p(paste(number_label(n), "replications per scenario."),
+      if (n > 100000) "Above the app limit. Use the R API or choose a wider interval.")
+  }, error = function(e) calculation_issue(conditionMessage(e))))
+  observeEvent(input$apply_mc, tryCatch({
+    n <- mc_count()
+    if (n > 100000) stop("Suggested count exceeds the 100,000 replication limit.")
+    updateNumericInput(session, "nsim", value = n)
+  }, error = function(e) showNotification(conditionMessage(e), type = "error")))
   observeEvent(input$calculate,{
     parameters<-fixed_parameters();n<-value(input$n,64)
-    eager("fixed",execute_project(make_project("fixed_sample_size",parameters,"Fixed trial sample size")))
+    eager("fixed",execute_project(make_project("fixed_sample_size",sizing_parameters(),"Fixed trial sample size")))
     eager("power",execute_project(make_project("fixed_power",c(parameters,list(n_per_arm=n)),"Fixed trial power")))
   })
   observeEvent(input$sequential, eager("seq", execute_project(boundary_project())))
@@ -817,7 +879,7 @@ server <- function(input, output, session) {
     else tryCatch({results$imported<-execute_project(p)},error=function(e)showNotification(conditionMessage(e),type="error"))
   })
   selected <- reactive(switch(value(input$report_source, "fixed"),
-    fixed = planning$fixed, power = planning$power, seq = planning$seq, seqsample = planning$seqsample,
+    fixed = planning$fixed, power = planning$power, calibration = planning$calibration, fisher = planning$fisher, seq = planning$seq, seqsample = planning$seqsample,
     adaptive = adaptive(), survival = planning$survival, sim = sim(), survsim = survsim(),
     imported = if (identical(results$imported$project, opened())) results$imported,
     example = example(), means = planning$means, means_mc = results$means_mc, nonph = results$nonph))
@@ -887,7 +949,8 @@ server <- function(input, output, session) {
     }
 
     spec <- plan$specification
-    stale <- fixed_inputs_changed(fixed_parameters(), value(input$n, 64), plan, evaluation)
+    stale <- fixed_inputs_changed(fixed_parameters(), value(input$n, 64), plan, evaluation) ||
+      !isTRUE(all.equal(value(plan$data$loss, 0), loss_fraction(), tolerance = 0))
     alternative <- fixed_hypothesis(spec$alternative)
     endpoint <- if (spec$endpoint == "normal") "mean difference" else "response probability difference"
     tagList(
@@ -904,6 +967,7 @@ server <- function(input, output, session) {
         fixed_kpi("Target power", percent_label(spec$power), "bullseye", "violet")),
       div(class = "otd-interpretation",
         tags$h3("Interpretation"),
+        recruitment_note(plan$data),
         p(paste0("With ", number_label(plan$data$n_per_arm), " participants per arm, the ",
           alternative, " test has ", percent_label(plan$data$achieved_power),
           " analytical power to detect the assumed ", endpoint, " of ",
@@ -1286,7 +1350,7 @@ server <- function(input, output, session) {
         p(paste("At",n,"per arm, minimum expected count in the",d$scenario,"is",signif(d$minimum_expected_count,4))),
         p(d$status),p("The threshold of five is only a screening heuristic. More simulations improve precision; they do not repair miscalibration."),
         p(if (in_batch) "The batch uses the uncorrected score test. Review each scenario at its frozen risks and enrollment."
-          else "Planning uses the score approximation. Conditional Fisher changes the simulation test only. Verify operational enrollment using the intended test."),
+          else "Calculate design uses the score approximation. Use the separate Fisher planner for exact-test sizing."),
         p("At nominal 5%, exact enumeration of the uncorrected score test gives 5.69% rejection with 50 participants per arm and a 50% common response rate. Adequate expected counts do not guarantee calibration."),
         downloadButton("binary_calibration","Download historical score calibration examples"))
     },error=function(e)div(role="alert",conditionMessage(e)))
@@ -1310,7 +1374,7 @@ server <- function(input, output, session) {
         "Scenario comparison"=grid_projects()[[1]],
         "Projects and exports"=opened(),
         "Example library"=make_project("example",list(id=value(input$example,"TD-001"),nsim=value(input$nsim,1000),seed=value(input$seed,2026)),"Review example"),
-        make_project("fixed_sample_size",fixed_parameters(),"Review fixed planning"))
+        make_project("fixed_sample_size",sizing_parameters(),"Review fixed planning"))
       if(is.null(project))return(helpText("Open a project to review its saved assumptions."))
       d<-review_project(project)
       if(tab=="Scenario comparison")d<-rbind(d,data.frame(field=c("Grid effects","Grid target powers","Scenario count"),
@@ -1374,6 +1438,7 @@ server <- function(input, output, session) {
   output$downloads<-renderUI({x<-selected();if(is.null(x))return(empty_result("No result selected", "Calculate or execute a project and select its result to export."));tagList(
     p(class = "otd-field-help", paste("Frozen export source —", x$project$title, "·", x$provenance$method)),
     if(!is.null(x$project))downloadButton("project","Save project JSON"),
+    if(!is.null(x$project))downloadButton("r_script","Export R script"),
     downloadButton("csv","Export CSV"),downloadButton("bundle","Download reproducibility bundle"))})
   output$report_help<-renderText({caps<-runtime_diagnostics();format<-value(input$report_format,"html")
     if(!caps$usable[caps$capability=="Pandoc"])"Install Pandoc to render reports."
@@ -1383,6 +1448,8 @@ server <- function(input, output, session) {
   output$report_download<-renderUI({x<-selected();req(x);caps<-runtime_diagnostics();format<-value(input$report_format,"html")
     if(!caps$usable[caps$capability=="Pandoc"]||(format=="pdf"&&!caps$usable[caps$capability=="LaTeX"]))return(NULL)
     downloadButton("report","Download methodological report")})
+  output$r_script <- downloadHandler(filename = function() "OpenTrialDesign-replay.R",
+    content = function(file) export_script(req(selected()), file))
   output$project<-downloadHandler(filename=function()"OpenTrialDesign-project.json",content=function(file){req(selected()$project);write_project(selected()$project,file)})
   output$csv<-downloadHandler(filename=function()"OpenTrialDesign-results.csv",content=function(file)utils::write.csv(result_table(selected()),file,row.names=FALSE))
   output$bundle<-downloadHandler(filename=function()"OpenTrialDesign-bundle.zip",content=function(file)export_bundle(selected(),file,include_report=FALSE))

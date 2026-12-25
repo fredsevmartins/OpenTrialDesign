@@ -4,10 +4,12 @@
 \alias{sample_size}
 \title{Calculate fixed sample size}
 \usage{
-sample_size(spec)
+sample_size(spec, loss = 0)
 }
 \arguments{
 \item{spec}{A trial_spec object.}
+
+\item{loss}{Expected loss fraction in each arm, from zero to less than one.}
 }
 \value{
 An otd_result with integer per-arm size and achieved analytical power.

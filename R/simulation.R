@@ -9,7 +9,7 @@
 #' @param nsim Number of independent replications.
 #' @param seed Deterministic integer seed.
 #' @param binary_test Explicit binary analysis: asymptotic score or conditional
-#'   Fisher exact test. Fisher simulation does not supply exact sample sizing.
+#'   Fisher exact test. Use fisher_sample_size for matched sizing.
 #' @param null If TRUE simulate the equality null (effect zero).
 #' @return An otd_result with rejection proportion, MCSE and exact binomial interval.
 #' @export
@@ -48,7 +48,7 @@ simulate_trial <- function(spec, n_per_arm, nsim = 1000, seed = 1, null = FALSE,
   if(spec$endpoint=="binary"){
     x$provenance$method<-paste(x$provenance$method,if(binary_test=="fisher")"using conditional Fisher exact test" else "using asymptotic score test")
     x$provenance$assumptions<-c(x$provenance$assumptions,
-      if(binary_test=="fisher")"Conditional exact inference; risk-difference planning remains asymptotic" else "Uncorrected Pearson score approximation; sparse-count calibration is not assured")
+      if(binary_test=="fisher")"Conditional exact inference; use fisher_sample_size for matched planning" else "Uncorrected Pearson score approximation; sparse-count calibration is not assured")
   }
   attach_binary_diagnostics(x,spec,n_per_arm,null)
 }

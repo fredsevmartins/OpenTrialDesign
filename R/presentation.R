@@ -27,7 +27,7 @@ plot_design <- function(x) {
       ggplot2::geom_line() + ggplot2::geom_point() + ggplot2::theme_minimal() +
       ggplot2::labs(x = "Information fraction", y = "Canonical Z boundary", colour = "Stopping rule"))
   }
-  dat <- if (!is.null(x$data$summary)) x$data$summary else if (!is.null(x$data$estimate))
+  dat <- if (all(c("scenario", "estimate", "lower", "upper") %in% names(x$data$summary))) x$data$summary else if (!is.null(x$data$estimate))
     data.frame(scenario = x$provenance$method, estimate = x$data$estimate,
       lower = x$data$lower, upper = x$data$upper) else NULL
   if (is.null(dat)) fail("plot_design supports sequential designs and Monte Carlo results")

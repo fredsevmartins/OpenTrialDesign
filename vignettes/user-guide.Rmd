@@ -355,6 +355,48 @@ to explicitly evaluate a conditional Fisher test. Its conservatism can reduce
 power. Approximate sample sizing remains separate; increasing the simulation
 count cannot repair miscalibration. Results and reports retain this distinction.
 
+## Binary calibration and Fisher planning
+
+```{r}
+binary <- trial_spec("binary", p_control = .30, effect = .15)
+result_table(binary_calibration(binary, 163))
+fisher_sample_size(binary, max_n = 300, loss = .15)
+sample_size(trial_spec(), loss = .15)
+mc_replications(.005, probability = .80)
+```
+
+Both arms have independent binomial counts and equal evaluable enrollment.
+The calibration table sums probabilities of rejecting outcomes for the
+uncorrected score and Fisher tests. Equality-null rejection uses the control
+risk specified in the design. Change that risk to investigate other nulls.
+The Fisher calculation integrates conditional rejection regions over the
+binomial sampling distributions. Equal arm sizes give symmetric conditional
+tails for the probability-ordered two-sided test.
+
+Fisher sizing examines every integer from two up to the specified limit
+(default 300, maximum 1000 per arm). If none attains the target the search
+reports failure. Power can dip at the next integer. Check the actual planned
+size before use. Calibration accepts sizes from two to 1000 per arm.
+Portable projects use `fixed_calibration` with `n_per_arm` and `fixed_fisher`
+with `max_n`.
+
+For fixed sizing, `loss` is the expected fraction lost per arm. Divide each
+evaluable count by expected retention and round up separately. The reported
+power assumes the planned evaluable counts. Extra recruitment cannot
+guarantee those counts or remove bias from informative losses.
+
+For independent simulation replications, the precision helper rounds up
+the normal approximation z² p(1-p) / h², with a minimum of two. Choose h as a
+fraction in R or percentage points in Shiny. The default p of 0.5 maximizes
+variance. Choose the count before simulation. The exact interval at the end
+may have a different half-width.
+
+Use `export_script(execute_project(project), "replay.R")` for a single
+frozen project. The script embeds its JSON, checks R and package versions,
+and applies the recorded random number generators. Install the package and
+engines first. Review any version warnings. Run scripts only from trusted
+sources. Use JSON to exchange untrusted project data.
+
 ## Unequal normal allocation and clinical margin tests
 
 ```{r}

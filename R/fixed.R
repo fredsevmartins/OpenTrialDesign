@@ -15,11 +15,12 @@ fixed_engine <- function(spec, n = NULL) {
 }
 #' Calculate fixed sample size
 #' @param spec A trial_spec object.
+#' @param loss Expected loss fraction in each arm, from zero to less than one.
 #' @return An otd_result with integer per-arm size and achieved analytical power.
 #' @export
 #' @examples
 #' sample_size(trial_spec(effect = 0.5))
-sample_size <- function(spec) {
+sample_size <- function(spec, loss = 0) {
   raw <- fixed_engine(spec)
   n <- max(2, ceiling(raw$n))
   integer_count(n, "required n_per_arm", 2)
@@ -42,7 +43,7 @@ sample_size <- function(spec) {
     spec, "stats", raw$method,
     c("equal allocation; independent observations", "normal: common variance t test",
       "binary: asymptotic normal approximation; no continuity correction"))
-  attach_binary_diagnostics(x,spec,n)
+  add_recruitment(attach_binary_diagnostics(x,spec,n), loss)
 }
 #' Calculate analytical power at an integer sample size
 #' @param spec A trial_spec object.

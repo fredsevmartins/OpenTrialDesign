@@ -2,7 +2,9 @@
 
 OpenTrialDesign is an R Shiny workspace for exploratory pharmaceutical trial
 design, sample-size planning, and simulation of operating characteristics.
-Version **0.5.1** adds a responsive workspace with grouped sidebar navigation,
+The development build **0.5.1.9000** adds equal-arm Fisher sizing, binary calibration,
+loss adjustment, Monte Carlo precision planning and R replay scripts.
+The last release **0.5.1** added a responsive workspace with grouped sidebar navigation,
 a simulation status header, expandable scientific assumptions, and results
 that distinguish the current controls from the inputs used for a calculation.
 The browser, R package, and command-line runner use the same statistical engine.
@@ -17,7 +19,8 @@ The browser, R package, and command-line runner use the same statistical engine.
 
 ## Get started
 
-Install Docker and Docker Compose v2, then build and start the tagged source.
+Install Docker and Docker Compose v2. From this development checkout, run
+`docker compose up --build -d`. For the earlier stable release, use the following commands.
 
 ```sh
 git clone --branch v0.5.1 https://github.com/fredsevmartins/OpenTrialDesign.git
@@ -82,6 +85,22 @@ Project JSON records resolved inputs and the originating software version.
 Export bundles include results, methodology, provenance, and file integrity
 checks. [Method specifications](https://github.com/fredsevmartins/OpenTrialDesign/blob/v0.5.1/docs/METHOD-EXTENSIONS.md) · [Batch execution](https://github.com/fredsevmartins/OpenTrialDesign/blob/v0.5.1/deployment/README.md#run-a-saved-design-from-the-command-line)
 
+## Fixed-design tools in the development build
+
+In **Sample size and power**, choose **Binary response**. The default
+calculation uses the score approximation. Compare tests at the configured
+evaluable enrollment or run the separate Fisher search. In **Projects and
+exports**, select the desired result to download its R replay script.
+
+```r
+s <- trial_spec("binary", p_control = .30, effect = .15)
+binary_calibration(s, 163)
+plan <- trial_project("fixed_fisher", list(p_control = .30, effect = .15, loss = .15))
+x <- execute_project(plan)
+export_script(x, "replay.R")
+mc_replications(half_width = .005, probability = .80)
+```
+
 ## Scientific evidence and limitations
 
 The stabilization campaign reran the original numerical matrix. Of 77
@@ -97,9 +116,10 @@ The existing uncorrected binary score test uses an asymptotic reference
 distribution. Its discrete finite-sample rejection probability can exceed the
 nominal significance level. In one retained calibration case, exact
 enumeration gives about **5.69%** rejection at nominal **5%** with 50
-participants per arm and a common event probability of 0.5. Fisher's exact
-simulation is available, while binary sample-size planning remains
-approximate and has no matched Fisher exact sample-size planner.
+participants per arm and a common event probability of 0.5. Default binary planning uses an approximation. In this development build,
+`binary_calibration()` enumerates both tests for a specified enrollment and
+`fisher_sample_size()` searches for the first equal-arm size attaining target
+power under Fisher's exact test. The historical audit covers the stated release.
 
 Adaptive sizing assumes independent normal stages. Sequential and survival
 calculations require protocol-specific checks of enrollment, event timing,

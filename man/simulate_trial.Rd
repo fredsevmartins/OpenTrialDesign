@@ -25,7 +25,7 @@ simulate_trial(
 \item{null}{If TRUE simulate the equality null (effect zero).}
 
 \item{binary_test}{Explicit binary analysis: asymptotic score or conditional
-Fisher exact test. Fisher simulation does not supply exact sample sizing.}
+Fisher exact test. Use fisher_sample_size for matched sizing.}
 }
 \value{
 An otd_result with rejection proportion, MCSE and exact binomial interval.

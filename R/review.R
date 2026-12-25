@@ -50,6 +50,11 @@ review_project <- function(project) {
       Assumptions=if(p$endpoint=="normal")"Independent normal observations; common variance; pooled t test" else if (w == "fixed_simulation" && p$binary_test == "fisher")
         "Independent Bernoulli observations; conditional Fisher exact test conditions on the total number of responses"
       else "Independent Bernoulli observations; uncorrected score method; finite-sample error can differ from nominal"))
+    if (w == "fixed_calibration")
+      fields$Assumptions <- "Independent binomial counts. Enumerated score and Fisher rejection at the specified null and alternative risks."
+    if (w == "fixed_fisher")
+      fields$Assumptions <- paste("Conditional Fisher exact test. Search from 2 through", p$max_n, "evaluable participants per arm.")
+    if (!is.null(p$loss)) fields$Loss <- paste("Expected fraction lost in each arm", p$loss)
   } else if(w%in%c("sequential_design","sequential_means")){
     fields<-c(fields,list(Statistical_contrast=if(w=="sequential_means")"Treatment minus control normal mean" else "Positive canonical drift (no endpoint-specific enrollment)",
       Hypothesis="H0: effect <= 0; H1: effect > 0",Alpha=paste(p$alpha,"one-sided upper efficacy tail"),
@@ -90,7 +95,7 @@ review_project <- function(project) {
     fields$Expected_cell_counts<-paste("Minimum expected successes/failures per arm:",signif(minimum,4),
       if(minimum<5)"; sparse counts: asymptotic calibration may be poor" else "; this count diagnostic does not establish calibration")
   }
-  if(identical(p$endpoint,"binary")&&!is.null(p$binary_test))fields$Binary_analysis<-if(p$binary_test=="fisher")"Explicit conditional Fisher exact test; sample size planning remains asymptotic" else "Uncorrected asymptotic score test"
+  if(identical(p$endpoint,"binary")&&!is.null(p$binary_test))fields$Binary_analysis<-if(p$binary_test=="fisher")"Explicit conditional Fisher exact test; default sample size planning remains asymptotic. Use fisher_sample_size for matched planning" else "Uncorrected asymptotic score test"
   if(!is.null(p$power))fields$Target_power<-text(p$power)
   if(!is.null(p$n_per_arm))fields$Enrollment<-paste(p$n_per_arm,"per arm")
   if(!is.null(p$null))fields$Scenario<-if(p$null)"Equality null" else "Alternative"

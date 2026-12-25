@@ -1,4 +1,11 @@
-# OpenTrialDesign (development version)
+# OpenTrialDesign 0.5.1.9000 (development version)
+
+* Compare score and exact Fisher rejection probabilities at a given size or
+  search for the first equal-arm size achieving target Fisher power.
+* Plan recruitment for expected losses and estimate the replication count
+  for a desired Monte Carlo half-width.
+* Export a replay script from a frozen project in Shiny or R. Single-project
+  bundles now contain replay.R.
 
 * Projects now require exact categorical values. Replace abbreviations in
   existing JSON files with their full names before replay.

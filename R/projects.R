@@ -2,7 +2,9 @@ project_arguments <- function(workflow) {
   fixed <- c("endpoint", "effect", "sd", "p_control", "alpha", "power", "alternative")
   switch(workflow,
     example = c("id", "nsim", "seed", "enrollment_rule"),
-    fixed_sample_size = fixed,
+    fixed_sample_size = c(fixed, "loss"),
+    fixed_calibration = c(fixed, "n_per_arm"),
+    fixed_fisher = c(fixed, "max_n", "loss"),
     fixed_power = c(fixed, "n_per_arm"),
     fixed_simulation = c(fixed, "n_per_arm", "nsim", "seed", "null", "binary_test"),
     means_design=names(formals(means_design)),
@@ -15,7 +17,7 @@ project_arguments <- function(workflow) {
     survival_simulation = names(formals(simulate_survival)),
     fail("unknown project workflow"))
 }
-project_workflows <- c("example", "fixed_sample_size", "fixed_power", "fixed_simulation",
+project_workflows <- c("example", "fixed_calibration", "fixed_fisher", "fixed_sample_size", "fixed_power", "fixed_simulation",
   "sequential_design", "sequential_means", "adaptive_simulation",
   "survival_design", "survival_simulation", "means_design", "means_simulation", "nonph_simulation")
 # Project values are shared by review, execution and export. Reject prefixes
@@ -42,11 +44,16 @@ project_defaults <- function(workflow) {
     })
   }
   fixed <- defaults(trial_spec)
+  binary <- fixed
+  binary$endpoint <- "binary"
+  binary$effect <- .15
   switch(workflow, example = list(id="TD-001",nsim=1000,seed=2026),
     means_design=defaults(means_design),
     means_simulation=defaults(simulate_means_design),
     nonph_simulation=defaults(simulate_nonph),
     fixed_sample_size = fixed,
+    fixed_calibration = c(binary, list(n_per_arm = 64)),
+    fixed_fisher = c(binary, list(max_n = 300, loss = 0)),
     fixed_power = c(fixed, list(n_per_arm=64)),
     fixed_simulation = c(fixed, list(n_per_arm=64), defaults(simulate_trial)),
     sequential_design = defaults(sequential_design),
@@ -104,6 +111,9 @@ trial_project <- function(workflow = "fixed_sample_size", parameters = list(),
   if (workflow == "example" && frozen$id %in% c("TD-020", "TD-021") && is.null(frozen$enrollment_rule)) {
     frozen$enrollment_rule <- "balanced_integer"
   }
+  if (workflow %in% c("fixed_calibration", "fixed_fisher") && frozen$endpoint != "binary")
+    fail("A binary endpoint is required")
+  if (!is.null(frozen$loss)) check_loss(frozen$loss)
   structure(list(format = "OpenTrialDesign-project", schema_version = 1L,
     created_with = as.character(utils::packageVersion("OpenTrialDesign")),
     title = title, workflow = workflow, parameters = frozen), class = "otd_project")
@@ -125,10 +135,13 @@ execute_project <- function(project) {
   check_project(project)
   args <- project$parameters; workflow <- project$workflow
   if (startsWith(workflow, "fixed_")) {
-    keys <- intersect(names(args), project_arguments("fixed_sample_size"))
+    keys <- intersect(names(args), names(formals(trial_spec)))
     spec <- do.call(trial_spec, args[keys])
     rest <- args[setdiff(names(args), keys)]
-    x <- switch(workflow, fixed_sample_size = sample_size(spec),
+    x <- switch(workflow,
+      fixed_sample_size = do.call(sample_size, c(list(spec = spec), rest)),
+      fixed_calibration = binary_calibration(spec, args$n_per_arm),
+      fixed_fisher = fisher_sample_size(spec, args$max_n, args$loss),
       fixed_power = do.call(trial_power, c(list(spec = spec), rest)),
       fixed_simulation = do.call(simulate_trial, c(list(spec = spec), rest)))
   } else {
@@ -228,6 +241,7 @@ export_bundle <- function(x, file, include_report = TRUE) {
   writeLines(utils::capture.output(utils::sessionInfo()), file.path(scratch, "session.txt"))
   if (!is.null(x$project)) {
     write_project(x$project, file.path(scratch, "project.json"))
+    export_script(x, file.path(scratch, "replay.R"))
     utils::write.csv(review_project(x$project),file.path(scratch,"scientific-review.csv"),row.names=FALSE)
   }
   if (identical(x$kind,"scenario sensitivity analysis")) {
