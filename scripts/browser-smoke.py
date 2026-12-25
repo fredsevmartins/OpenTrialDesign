@@ -89,7 +89,7 @@ with sync_playwright() as p:
  assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
  results.append({'workflow':'responsive dashboard and sidebar navigation','passed':True})
  module_names = page.locator('#workspace a[data-value]').evaluate_all("tabs => tabs.map(tab => tab.dataset.value)")
- assert len(module_names) == 15
+ assert len(module_names) == 16
  for zoom in (0.8, 1, 1.25):
   page.set_viewport_size({'width':round(1440 / zoom),'height':round(1000 / zoom)})
   for name in module_names:

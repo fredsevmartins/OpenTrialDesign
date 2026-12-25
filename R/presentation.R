@@ -63,12 +63,15 @@ diagnose_design <- function(x) {
 }
 #' Render a methodological report
 #' @param x An otd_result.
-#' @param file Destination .html or .pdf file.
-#' @param format Either "html" or "pdf". PDF requires an installed LaTeX engine.
+#' @param file Destination HTML, Word or PDF file.
+#' @param format One of "html", "docx" or "pdf". PDF requires an installed LaTeX engine.
+#' @param language Report narrative language, "en", "pt-BR" or "es".
 #' @return Absolute output path invisibly.
 #' @export
-render_report <- function(x, file, format = c("html", "pdf")) {
+render_report <- function(x, file, format = c("html", "docx", "pdf"), language = "en") {
   if (!inherits(x, "otd_result")) fail("x must be an otd_result")
+  if (!is.character(language) || length(language) != 1 || !language %in% c("en","pt-BR","es"))
+    fail("language must be en, pt-BR or es")
   format <- match.arg(format); need("rmarkdown")
   if (!rmarkdown::pandoc_available()) fail("Pandoc is required", "otd_dependency_error")
   if (format == "pdf" && !any(nzchar(Sys.which(c("pdflatex", "xelatex", "lualatex")))))
@@ -81,9 +84,15 @@ render_report <- function(x, file, format = c("html", "pdf")) {
   on.exit(unlink(scratch, recursive = TRUE), add = TRUE)
   input <- file.path(scratch, "report.Rmd")
   if (!file.copy(template, input)) fail("unable to copy report template")
-  path <- rmarkdown::render(input, output_format = paste0(format, "_document"),
+  renderer <- switch(format, docx = "word_document", html = "html_document", pdf = "pdf_document")
+  if (format == "pdf") {
+    engines <- c("pdflatex", "xelatex", "lualatex")
+    renderer <- rmarkdown::pdf_document(latex_engine = engines[nzchar(Sys.which(engines))][1])
+  }
+  withr::local_options(list(digits = 17))
+  path <- rmarkdown::render(input, output_format = renderer,
     output_file = paste0("report.", format), output_dir = scratch,
-    params = list(result = x), envir = new.env(parent = baseenv()), quiet = TRUE)
+    params = list(result = x, language = language), envir = new.env(parent = baseenv()), quiet = TRUE)
   requested <- file.path(destination, basename(file))
   if (!file.copy(path, requested, overwrite = TRUE)) fail("unable to write report destination")
   invisible(normalizePath(requested, mustWork = TRUE))

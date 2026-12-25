@@ -760,3 +760,7 @@ fieldset.otd-parameter-card::after { content: ""; display: block; clear: both; }
   display: grid; grid-template-columns: repeat(auto-fit, minmax(min(125px, 100%), 1fr)); gap: 9px;
 }
 html[lang="pt-BR"] .otd-brand-name small { font-size: 9px; }
+[data-workspace="Advanced analyses"] #shared-settings,
+[data-workspace="Advanced analyses"] #settings-toggle { display: none; }
+#advanced_summary { display: grid; gap: 12px; min-width: 0; }
+#advanced_go { width: 100%; }

@@ -2,9 +2,9 @@
 
 OpenTrialDesign is an R Shiny workspace for exploratory pharmaceutical trial
 design, sample-size planning, and simulation of operating characteristics.
-The development build **0.5.1.9001** includes the study planner, a Portuguese
-language option, equal-arm Fisher sizing, binary calibration,
-loss adjustment, Monte Carlo precision planning and R replay scripts.
+The development build **0.5.1.9002** adds shared-control comparisons,
+crossover bioequivalence, Bayesian binary analysis, recruitment simulation
+and Word reports. The workspace offers English, Brazilian Portuguese and Spanish.
 The last release **0.5.1** added a responsive workspace with grouped sidebar navigation,
 a simulation status header, expandable scientific assumptions, and results
 that distinguish the current controls from the inputs used for a calculation.
@@ -48,7 +48,7 @@ into an isolated library. PDF reporting also requires LaTeX.
 | --- | --- |
 | Overview | Dashboard |
 | Study design | Study planner, Design configuration, Sample size and power, Group sequential designs, Adaptive designs |
-| Advanced methods | Survival studies, Non-PH survival, Margins and allocation |
+| Advanced methods | Advanced analyses, Survival studies, Non-PH survival, Margins and allocation |
 | Simulation and analysis | Monte Carlo simulation, Scenario comparison |
 | Project management | Projects and exports, Scientific reporting |
 | Resources | Example library, User guide |
@@ -86,11 +86,34 @@ Project JSON records resolved inputs and the originating software version.
 Export bundles include results, methodology, provenance, and file integrity
 checks. [Method specifications](https://github.com/fredsevmartins/OpenTrialDesign/blob/v0.5.1/docs/METHOD-EXTENSIONS.md) · [Batch execution](https://github.com/fredsevmartins/OpenTrialDesign/blob/v0.5.1/deployment/README.md#run-a-saved-design-from-the-command-line)
 
-## Study planner
+## Advanced analyses
 
-Select **PT-BR** in the toolbar for Brazilian Portuguese navigation, planner
-controls and estimates, dashboard checks and selected common controls.
-Technical reports and some existing modules remain in English.
+Choose **Advanced analyses**, set a method, then select **Run analysis**.
+The result remains available in **Projects and exports** and **Scientific
+reporting** until the next calculation. Review the saved assumptions when
+the application flags later edits.
+
+| Project workflow | Scope |
+| --- | --- |
+| `dunnett_design` | One-sided normal comparisons with known common SD and equally sized arms. Power is per comparison with a shared control. |
+| `crossover_be` | Exact log-scale TOST power from PowerTOST for balanced AB/BA sequences with complete pairs. |
+| `bayesian_binary` | Posterior probability of a higher response rate given aggregate counts and independent beta priors with integer shapes. |
+| `recruitment_simulation` | Predictive time and direct costs with Poisson screening, uncertain rates and independent eligibility. |
+
+```r
+library(OpenTrialDesign)
+project <- trial_project("dunnett_design", list(treatments = 3), "Shared control")
+analysis <- execute_project(project)
+analysis$data$n_total  # 328, including the control
+render_report(analysis, "study.docx", "docx", language = "pt-BR")
+```
+
+Word and HTML reports require rmarkdown and Pandoc. PDF also needs LaTeX.
+Select **PT-BR** or **ES** to change navigation, forms, planner and advanced
+results, and report summaries. Some specialist messages and the technical
+appendix remain in English. Language selection preserves project keys and data.
+
+## Study planner
 
 In **Study planner**, select a method and review its assumptions. Choose
 **Calculate plan** to save a snapshot in the session. Costs use illustrative

@@ -65,8 +65,8 @@ planner_project <- function(input) {
   trial_project(method, args, names(planner_names)[match(method, planner_names)])
 }
 
-check_panel <- function(x, pt) {
-  tr <- function(en, br) if (pt) br else en
+check_panel <- function(x, pt, es = FALSE) {
+  tr <- function(en, br) if (pt) br else if (es) translated(en, "es") else en
   d <- x$data
   s <- x$specification
   workflow <- x$project$workflow
@@ -98,23 +98,23 @@ check_panel <- function(x, pt) {
     if (!is.null(d$screened)) row(tr("Site capacity and unit costs", "Capacidade dos centros e custos unitários")))
 }
 
-planner_title <- function(method, pt) {
-  tr <- function(en, br) if (pt) br else en
+planner_title <- function(method, pt, es = FALSE) {
+  tr <- function(en, br) if (pt) br else if (es) translated(en, "es") else en
   switch(method, ancova_design = "ANCOVA",
     binary_ni_design = tr("Binary noninferiority", "Não inferioridade binária"),
     cluster_design = tr("Cluster randomization", "Randomização por grupos"),
     recruitment_plan = tr("Recruitment only", "Apenas recrutamento"))
 }
 
-planner_result <- function(x, changed, pt) {
-  tr <- function(en, br) if (pt) br else en
+planner_result <- function(x, changed, pt, es = FALSE) {
+  tr <- function(en, br) if (pt) br else if (es) translated(en, "es") else en
   num <- function(x, digits = 0) formatC(x, format = "f", digits = digits,
-    big.mark = if (pt) "." else ",", decimal.mark = if (pt) "," else ".")
+    big.mark = if (pt || es) "." else ",", decimal.mark = if (pt || es) "," else ".")
   d <- x$data
   p <- x$project$parameters
   method <- x$project$workflow
   money <- function(x) paste(d$currency, num(x, 2))
-  title <- planner_title(method, pt)
+  title <- planner_title(method, pt, es)
   note <- switch(method,
     ancova_design = tr("Balanced baseline covariates and common slopes. Random imbalance can reduce power.",
       "Covariáveis basais equilibradas e inclinações comuns. Desequilíbrios podem reduzir o poder."),
@@ -151,5 +151,5 @@ planner_result <- function(x, changed, pt) {
         cost(tr("Site activation", "Ativação dos centros"), d$site_cost),
         cost(tr("Screening", "Triagem"), d$screening_cost),
         cost(tr("Participants", "Participantes"), d$participant_cost))),
-    check_panel(x, pt))
+    check_panel(x, pt, es))
 }

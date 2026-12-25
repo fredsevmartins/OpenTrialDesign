@@ -1,5 +1,6 @@
 library(shiny)
 library(OpenTrialDesign)
+sys.source(system.file("shiny/advanced.R", package = "OpenTrialDesign"), envir = environment())
 sys.source(system.file("shiny/planner.R", package = "OpenTrialDesign"), envir = environment())
 
 decorative_icon <- function(...) {
@@ -92,9 +93,9 @@ empty_result <- function(title, description) {
     div(strong(title), p(description)))
 }
 
-technical_details <- function(...) {
+technical_details <- function(..., label = "Technical details") {
   tags$details(class = "otd-disclosure otd-technical",
-    tags$summary(decorative_icon("clipboard-check"), "Technical details"),
+    tags$summary(decorative_icon("clipboard-check"), label),
     div(class = "otd-technical-body", ...))
 }
 
@@ -168,7 +169,7 @@ nav_groups <- list(
   "Overview" = c("Dashboard" = "house"),
   "Study design" = c("Study planner" = "calendar-days", "Design configuration" = "gear", "Sample size and power" = "chart-simple",
     "Group sequential designs" = "layer-group", "Adaptive designs" = "diagram-project"),
-  "Advanced methods" = c("Survival studies" = "heart-pulse", "Non-PH survival" = "hourglass-half",
+  "Advanced methods" = c("Advanced analyses" = "microscope", "Survival studies" = "heart-pulse", "Non-PH survival" = "hourglass-half",
     "Margins and allocation" = "scale-balanced"),
   "Simulation & analysis" = c("Monte Carlo simulation" = "play", "Scenario comparison" = "chart-column"),
   "Project management" = c("Projects and exports" = "folder", "Scientific reporting" = "file-lines"),
@@ -176,7 +177,7 @@ nav_groups <- list(
 
 report_source_home <- div(id = "report-source-home",
   div(id = "report-source-control",
-    native_select("report_source", "Calculated result", c("Fixed sample size"="fixed", "Study planner"="planner", "Fixed power"="power", "Binary calibration"="calibration", "Fisher sample size"="fisher", "Sequential boundaries"="seq", "Sequential enrollment"="seqsample", "Adaptive simulation"="adaptive", "Survival planning"="survival", "Fixed simulation"="sim", "Survival simulation"="survsim", "Imported project"="imported", "Example"="example", "Normal margin design"="means", "Margin simulation"="means_mc", "Non-PH survival simulation"="nonph"))))
+    native_select("report_source", "Calculated result", c("Fixed sample size"="fixed", "Study planner"="planner", "Advanced analyses"="advanced", "Fixed power"="power", "Binary calibration"="calibration", "Fisher sample size"="fisher", "Sequential boundaries"="seq", "Sequential enrollment"="seqsample", "Adaptive simulation"="adaptive", "Survival planning"="survival", "Fixed simulation"="sim", "Survival simulation"="survsim", "Imported project"="imported", "Example"="example", "Normal margin design"="means", "Margin simulation"="means_mc", "Non-PH survival simulation"="nonph"))))
 
 analysis_page <- function(page, description, glyph, controls, results,
                           control_title = "Configuration", result_title = "Results") {
@@ -199,7 +200,7 @@ result_card <- function(title, description, glyph, ...) {
 actions <- function(...) div(class = "otd-analysis-actions", ...)
 
 workspace <- tabsetPanel(id = "workspace", type = "pills", selected = "Dashboard",
-  dashboard, planner_ui(),
+  dashboard, planner_ui(), advanced_ui(),
   analysis_page("Design configuration", "Set the live assumptions for a fixed, two-arm superiority trial.", "gear",
     tagList(div(id = "design-input-slot"),
       p(class = "otd-field-help", "Calculating a design creates a snapshot. Later changes apply to future analyses.")),
@@ -388,7 +389,7 @@ workspace <- tabsetPanel(id = "workspace", type = "pills", selected = "Dashboard
     tagList(
       result_card("Report configuration", "Choose a calculated result and an available format", "sliders",
         div(id = "report-source-slot"),
-        native_select("report_format", "Report format", c("HTML" = "html", "PDF (requires LaTeX)" = "pdf")),
+        native_select("report_format", "Report format", c("HTML" = "html", "Word (.docx)" = "docx", "PDF (requires LaTeX)" = "pdf")),
         uiOutput("report_download"), textOutput("report_help")),
       workspace_link("Projects and exports", "Open project exports", glyph = "folder")),
     tagList(
@@ -438,6 +439,8 @@ workspace <- tabsetPanel(id = "workspace", type = "pills", selected = "Dashboard
 ui <- fluidPage(title = "OpenTrialDesign — Clinical trial design and simulation", lang = "en",
   tags$head(
     tags$link(rel = "stylesheet", href = "workspace.css"),
+    tags$script(id = "i18n-catalog", type = "application/json",
+      HTML(paste(readLines(catalog_path, encoding = "UTF-8"), collapse = "\n"))),
     tags$script(src = "workspace.js", defer = NA),
     tags$script(src = "language.js", defer = NA)),
   tags$a(href = "#main-content", class = "skip-link", "Skip to main content"),
@@ -466,7 +469,7 @@ ui <- fluidPage(title = "OpenTrialDesign — Clinical trial design and simulatio
           textOutput("header_project", inline = TRUE), decorative_icon("chevron-right"), glyph = "folder"),
         div(class = "otd-toolbar-right",
           tags$select(id = "language", class = "shiny-input-select", `aria-label` = "Language / Idioma",
-            tags$option(value = "en", "EN"), tags$option(value = "pt-BR", "PT-BR")),
+            tags$option(value = "en", "EN"), tags$option(value = "pt-BR", "PT-BR"), tags$option(value = "es", "ES")),
           div(class = "otd-status", role = "status", `aria-live` = "polite", `aria-atomic` = "true",
             uiOutput("job_status_icon", inline = TRUE), strong("Simulation"),
             textOutput("job_status", inline = TRUE)),
@@ -528,7 +531,7 @@ scientific_table <- function(data, label) {
       }))))
 }
 
-fixed_power_plot <- function(plan, pt = FALSE) {
+fixed_power_plot <- function(plan, lang = "en") {
   spec <- plan$specification
   n <- plan$data$n_per_arm
   sizes <- unique(sort(c(n, round(seq(max(2, n * 0.3),
@@ -546,8 +549,8 @@ fixed_power_plot <- function(plan, pt = FALSE) {
     ggplot2::scale_x_continuous(labels = number_label) +
     ggplot2::scale_y_continuous(limits = c(0, 1), breaks = seq(0, 1, .2),
       labels = percent_label, expand = ggplot2::expansion(mult = c(0, .03))) +
-    ggplot2::labs(x = if (pt) "Tamanho amostral total (N)" else "Total sample size (N)",
-      y = if (pt) "Poder" else "Power") +
+    ggplot2::labs(x = translated("Total sample size (N)", lang),
+      y = translated("Power", lang)) +
     ggplot2::theme_minimal(base_size = 12) +
     ggplot2::theme(
       panel.grid.minor = ggplot2::element_blank(),
@@ -581,16 +584,8 @@ summary_rows <- function(fields, label) {
       }))))
 }
 
-fixed_design_summary <- function(spec, pt = FALSE) {
-  if (pt) return(c("Desfecho" = if (spec$endpoint == "normal") "Média normal" else "Resposta binária",
-    "Tratamento menos controle" = number_label(spec$effect),
-    if (spec$endpoint == "normal") c("Desvio padrão comum" = number_label(spec$sd))
-    else c("Risco no controle" = number_label(spec$p_control)),
-    "Hipótese" = switch(spec$alternative, two.sided = "Bilateral",
-      greater = "Unilateral (maior)", less = "Unilateral (menor)"),
-    "Desenho" = "Superioridade, grupos paralelos", "Alocação" = "1:1",
-    "Alfa total" = number_label(spec$alpha), "Poder-alvo" = percent_label(spec$power)))
-  c("Endpoint" = if (spec$endpoint == "normal") "Normal mean" else "Binary response",
+fixed_design_summary <- function(spec, lang = "en") {
+  fields <- c("Endpoint" = if (spec$endpoint == "normal") "Normal mean" else "Binary response",
     "Treatment minus control effect" = number_label(spec$effect),
     if (spec$endpoint == "normal") c("Common standard deviation" = number_label(spec$sd))
     else c("Control response probability" = number_label(spec$p_control)),
@@ -599,6 +594,7 @@ fixed_design_summary <- function(spec, pt = FALSE) {
     "Allocation" = "1:1",
     "Total alpha" = number_label(spec$alpha),
     "Target power" = percent_label(spec$power))
+  stats::setNames(translated(unname(fields), lang), names(fields))
 }
 
 snapshot_status <- function(stale) {
@@ -739,8 +735,25 @@ server <- function(input, output, session) {
     validate(shiny::need(is.null(planning_errors[[key]]),planning_errors[[key]]))
     planning[[key]]
   }
+  language <- reactive(value(input$language, "en"))
+  live_advanced <- reactive(advanced_project(input))
+  observeEvent(input$advanced_go, {
+    eager("advanced", execute_project(live_advanced()))
+    if (is.null(planning_errors$advanced)) updateSelectInput(session, "report_source", selected = "advanced")
+  })
+  output$advanced_summary <- renderUI({
+    if (!is.null(planning_errors$advanced))
+      return(calculation_issue(planning_errors$advanced, translated("Check the inputs", language())))
+    x <- planning$advanced
+    advanced_result(x, project_changed(x$project, live_advanced()), language())
+  })
   portuguese <- reactive(identical(input$language, "pt-BR"))
-  tr <- function(en, pt) if (portuguese()) pt else en
+  tr <- function(en, pt) if (portuguese()) pt else translated(en, language())
+  loc <- function(text) translated(text, language())
+  localized_rows <- function(fields, label) {
+    names(fields) <- loc(names(fields))
+    summary_rows(fields, loc(label))
+  }
   live_study <- reactive(planner_project(input))
   observeEvent(input$sp_calculate, {
     eager("planner", execute_project(live_study()))
@@ -752,23 +765,23 @@ server <- function(input, output, session) {
   output$sp_results <- renderUI({
     pt <- portuguese()
     if (!is.null(planning_errors$planner)) return(calculation_issue(planning_errors$planner,
-      if (pt) "Confira os parâmetros" else "Check the inputs"))
+      tr("Check the inputs", "Confira os parâmetros")))
     x <- planning$planner
     if (is.null(x)) return(empty_result(
-      if (pt) "Planeje seu estudo" else "Plan your study",
-      if (pt) "Escolha um método e clique em Calcular plano." else "Choose a method and select Calculate plan."))
-    planner_result(x, project_changed(x$project, live_study()), pt)
+      tr("Plan your study", "Planeje seu estudo"),
+      tr("Choose a method and select Calculate plan.", "Escolha um método e clique em Calcular plano.")))
+    planner_result(x, project_changed(x$project, live_study()), pt, language() == "es")
   })
   output$design_checks <- renderUI({
     pt <- portuguese()
     if (identical(input$check_scope, "planner")) {
       x <- planning$planner
-      if (is.null(x)) return(helpText(if (pt) "Calcule um plano primeiro." else "Calculate a study plan first."))
-      tagList(strong(planner_title(x$project$workflow, pt)),
+      if (is.null(x)) return(helpText(tr("Calculate a study plan first.", "Calcule um plano primeiro.")))
+      tagList(strong(planner_title(x$project$workflow, pt, language() == "es")),
         if (project_changed(x$project, live_study())) helpText(tr("Outdated plan", "Plano desatualizado")),
-        check_panel(x, pt))
+        check_panel(x, pt, language() == "es"))
     } else {
-      check_panel(dashboard_plan(), pt)
+      check_panel(dashboard_plan(), pt, language() == "es")
     }
   })
   fixed<-reactive(planned("fixed"));power_result<-reactive(planned("power"))
@@ -794,13 +807,13 @@ server <- function(input, output, session) {
     a <- planning$calibration
     b <- planning$fisher
     tagList(
-      if (!is.null(planning_errors$calibration)) calculation_issue(planning_errors$calibration, "Calibration failed")
+      if (!is.null(planning_errors$calibration)) calculation_issue(planning_errors$calibration, loc("Calibration failed"))
       else if (!is.null(a)) result_card("Binary calibration", "Rejection probability at fixed enrollment", "table",
         snapshot_status(project_changed(a$project, calibration_project())),
         div(class = "otd-table-wrap", tableOutput("exact_table")),
         p("Null rejection is evaluated at the specified control risk. The score test can exceed nominal alpha.")),
-      if (!is.null(planning_errors$fisher)) calculation_issue(planning_errors$fisher, "Fisher planning failed")
-      else if (!is.null(b)) result_card("Fisher sample size", "First qualifying equal-arm design", "calculator",
+      if (!is.null(planning_errors$fisher)) calculation_issue(planning_errors$fisher, loc("Fisher planning failed"))
+      else if (!is.null(b)) result_card("Fisher sample size", loc("First qualifying equal-arm design"), "calculator",
         snapshot_status(project_changed(b$project, fisher_project())),
         p(strong(paste(number_label(b$data$n_per_arm), "evaluable participants per arm")),
           paste0(" (", number_label(b$data$n_total), " total) for ", percent_label(b$data$achieved_power),
@@ -808,7 +821,7 @@ server <- function(input, output, session) {
         p(paste("Equality-null rejection", percent_label(b$data$null_rejection),
           "at control risk", percent_label(b$data$null_risk))),
         recruitment_note(b$data),
-        p("Power may decrease at larger sizes. Recheck any revised enrollment.")))
+        p(loc("Power may decrease at larger sizes. Recheck any revised enrollment."))))
   })
   output$exact_table <- renderTable(result_table(req(planning$calibration)), digits = 5)
   mc_count <- reactive(mc_replications(value(input$mc_width, 1) / 100))
@@ -926,11 +939,11 @@ server <- function(input, output, session) {
   })
   observeEvent(input$runproject,{
     req(opened());p<-opened()
-    if(p$workflow %in% c("fixed_simulation","adaptive_simulation","survival_simulation","example","means_simulation","nonph_simulation"))launch(p,"imported")
+    if(p$workflow %in% c("recruitment_simulation","fixed_simulation","adaptive_simulation","survival_simulation","example","means_simulation","nonph_simulation"))launch(p,"imported")
     else tryCatch({results$imported<-execute_project(p)},error=function(e)showNotification(conditionMessage(e),type="error"))
   })
   selected <- reactive(switch(value(input$report_source, "fixed"),
-    planner = planning$planner, fixed = planning$fixed, power = planning$power, calibration = planning$calibration, fisher = planning$fisher, seq = planning$seq, seqsample = planning$seqsample,
+    advanced = planning$advanced, planner = planning$planner, fixed = planning$fixed, power = planning$power, calibration = planning$calibration, fisher = planning$fisher, seq = planning$seq, seqsample = planning$seqsample,
     adaptive = adaptive(), survival = planning$survival, sim = sim(), survsim = survsim(),
     imported = if (identical(results$imported$project, opened())) results$imported,
     example = example(), means = planning$means, means_mc = results$means_mc, nonph = results$nonph))
@@ -961,10 +974,10 @@ server <- function(input, output, session) {
     if (identical(message, "Idle")) return(metric_value(tr("Idle", "Inativa"), tr("No active job", "Nenhuma tarefa ativa")))
     state <- sub("[: ].*$", "", message)
     detail <- trimws(sub("^[^: ]+[: ]*", "", message))
-    metric_value(tools::toTitleCase(state), if (nzchar(detail)) detail else "Most recent job")
+    metric_value(tools::toTitleCase(state), if (nzchar(detail)) detail else loc("Most recent job"))
   })
 
-  output$dashboard_overview <- renderUI(summary_rows(fixed_design_summary(specification(), portuguese()), tr("Live study design", "Desenho atual")))
+  output$dashboard_overview <- renderUI(localized_rows(fixed_design_summary(specification(), language()), tr("Live study design", "Desenho atual")))
   output$dashboard_arm <- renderUI({
     plan <- tryCatch(dashboard_plan(), shiny.silent.error = function(e) NULL)
     if (is.null(plan)) metric_value(tr("Unavailable", "Indisponível"), tr("Check design assumptions", "Verifique as premissas"))
@@ -981,7 +994,7 @@ server <- function(input, output, session) {
     else metric_value(percent_label(plan$data$achieved_power), tr("At the live enrollment estimate", "Na amostra estimada"))
   })
 
-  output$dashboard_power <- renderPlot(fixed_power_plot(dashboard_plan(), portuguese()),
+  output$dashboard_power <- renderPlot(fixed_power_plot(dashboard_plan(), language()),
     alt = function() fixed_power_alt(dashboard_plan()), execOnResize = TRUE)
 
   output$has_fixed_plan <- reactive(!is.null(planning$fixed))
@@ -995,50 +1008,53 @@ server <- function(input, output, session) {
     if (is.null(plan)) {
       return(tagList(
         if (!is.null(failure)) calculation_issue(failure),
-        empty_result("No sample size calculation yet",
-          "Set the study parameters and select Calculate design to see the required enrollment and power.")))
+        empty_result(loc("No sample size calculation yet"),
+          loc("Set the study parameters and select Calculate design to see the required enrollment and power."))))
     }
 
     spec <- plan$specification
     stale <- fixed_inputs_changed(fixed_parameters(), value(input$n, 64), plan, evaluation) ||
       !isTRUE(all.equal(value(plan$data$loss, 0), loss_fraction(), tolerance = 0))
-    alternative <- fixed_hypothesis(spec$alternative)
-    endpoint <- if (spec$endpoint == "normal") "mean difference" else "response probability difference"
+    alternative <- loc(fixed_hypothesis(spec$alternative))
+    endpoint <- loc(if (spec$endpoint == "normal") "mean difference" else "response probability difference")
     tagList(
       div(class = "otd-result-state", role = "status",
-        if (stale) span(class = "otd-state-pill is-stale", decorative_icon("clock"), "Outdated")
-        else span(class = "otd-state-pill is-ready", decorative_icon("check"), "Calculated"),
-        if (stale) "Inputs have changed. Calculate design to refresh these frozen results."
-        else "Frozen results from the last successful calculation."),
+        if (stale) span(class = "otd-state-pill is-stale", decorative_icon("clock"), loc("Outdated"))
+        else span(class = "otd-state-pill is-ready", decorative_icon("check"), loc("Calculated")),
+        if (stale) loc("Inputs have changed. Calculate design to refresh these frozen results.")
+        else loc("Frozen results from the last successful calculation.")),
       if (!is.null(failure)) calculation_issue(failure),
       div(class = "otd-sample-metrics",
-        fixed_kpi("Total required sample size", number_label(plan$data$n_total), "users", "blue"),
-        fixed_kpi("Required participants per arm", number_label(plan$data$n_per_arm), "user-group", "teal"),
-        fixed_kpi("Achieved power", percent_label(plan$data$achieved_power), "chart-simple", "green"),
-        fixed_kpi("Target power", percent_label(spec$power), "bullseye", "violet")),
+        fixed_kpi(loc("Total required sample size"), number_label(plan$data$n_total), "users", "blue"),
+        fixed_kpi(loc("Required participants per arm"), number_label(plan$data$n_per_arm), "user-group", "teal"),
+        fixed_kpi(loc("Achieved power"), percent_label(plan$data$achieved_power), "chart-simple", "green"),
+        fixed_kpi(loc("Target power"), percent_label(spec$power), "bullseye", "violet")),
       div(class = "otd-interpretation",
-        tags$h3("Interpretation"),
+        tags$h3(loc("Interpretation")),
         recruitment_note(plan$data),
-        p(paste0("With ", number_label(plan$data$n_per_arm), " participants per arm, the ",
-          alternative, " test has ", percent_label(plan$data$achieved_power),
-          " analytical power to detect the assumed ", endpoint, " of ",
-          number_label(spec$effect), " at α = ", number_label(spec$alpha), ".")),
+        p(sprintf(switch(language(),
+          "pt-BR" = "Com %s participantes por braço, o teste %s tem poder de %s para detectar a %s de %s com α = %s.",
+          es = "Con %s participantes por brazo, la prueba %s tiene una potencia de %s para detectar la %s de %s con α = %s.",
+          "With %s participants per arm, the %s test has %s analytical power to detect the assumed %s of %s at α = %s."),
+          number_label(plan$data$n_per_arm), alternative, percent_label(plan$data$achieved_power),
+          endpoint, number_label(spec$effect), number_label(spec$alpha))),
         if (spec$endpoint == "binary")
-          p("Power uses the asymptotic normal approximation without a continuity correction.",
-            if (isTRUE(plan$diagnostics$sparse)) "Expected counts at the calculated enrollment are sparse. See the frozen diagnostics in Technical details."),
+          p(loc("Power uses the asymptotic normal approximation without a continuity correction."),
+            if (isTRUE(plan$diagnostics$sparse)) loc("Expected counts at the calculated enrollment are sparse. See the frozen diagnostics in Technical details.")),
         if (!is.null(evaluation_failure)) {
-          calculation_issue(evaluation_failure, "Power at configured enrollment")
+          calculation_issue(evaluation_failure, loc("Power at configured enrollment"))
         } else if (!is.null(evaluation)) {
           p(class = "otd-evaluated-power",
-            strong("Power at configured enrollment"),
-            paste0(percent_label(evaluation$data$power), " with ",
-              number_label(evaluation$data$n_per_arm), " participants per arm."))
+            strong(loc("Power at configured enrollment")),
+            sprintf(switch(language(), "pt-BR" = "%s com %s participantes por braço.",
+              es = "%s con %s participantes por brazo.", "%s with %s participants per arm."),
+              percent_label(evaluation$data$power), number_label(evaluation$data$n_per_arm)))
         }))
   })
 
   output$fixed_method <- renderUI({
     plan <- planning$fixed
-    if (is.null(plan)) return(helpText("Calculate the design to see its method, assumptions and full-precision values."))
+    if (is.null(plan)) return(helpText(loc("Calculate the design to see its method, assumptions and full-precision values.")))
     spec <- plan$specification
     evaluation <- planning$power
     numbers <- c("Required participants per arm" = plan$data$n_per_arm,
@@ -1053,12 +1069,12 @@ server <- function(input, output, session) {
         "Power at configured enrollment" = evaluation$data$power)
     }
     tagList(
-      tags$h3("Method and assumptions"),
+      tags$h3(loc("Method and assumptions")),
       p(paste(plan$provenance$method, "·", paste(plan$provenance$engine, collapse = ", "))),
-      p(paste("Hypothesis", fixed_hypothesis(spec$alternative), sep = " — ")),
+      p(paste(loc("Hypothesis"), loc(fixed_hypothesis(spec$alternative)), sep = " — ")),
       tags$ul(lapply(plan$provenance$assumptions, tags$li)),
       p(class = "otd-field-help", paste("Validation", plan$provenance$validation, sep = " — ")),
-      tags$h3("Full-precision values"),
+      tags$h3(loc("Full-precision values")),
       div(class = "otd-table-wrap", tags$table(class = "table",
         tags$tbody(lapply(names(numbers), function(label) {
           tags$tr(tags$th(scope = "row", label), tags$td(sprintf("%.17g", numbers[[label]])))
@@ -1067,7 +1083,7 @@ server <- function(input, output, session) {
   })
   output$fixed_power_curve <- renderPlot({
     req(planning$fixed)
-    fixed_power_plot(planning$fixed, portuguese())
+    fixed_power_plot(planning$fixed, language())
   }, alt = function() fixed_power_alt(planning$fixed), execOnResize = TRUE)
 
   workflow_summary <- function(entries, empty_title, instruction) {
@@ -1096,9 +1112,9 @@ server <- function(input, output, session) {
     list(title = title, result = results[[key]], live = live, details = details, show_table = show_table)
   }
 
-  output$design_summary <- renderUI(summary_rows(fixed_design_summary(specification(), portuguese()), "Live study design"))
-  output$simulation_design <- renderUI(summary_rows(
-    c(fixed_design_summary(specification(), portuguese()), "Participants per arm" = number_label(value(input$n, 64))),
+  output$design_summary <- renderUI(localized_rows(fixed_design_summary(specification(), language()), "Live study design"))
+  output$simulation_design <- renderUI(localized_rows(
+    c(fixed_design_summary(specification(), language()), "Participants per arm" = number_label(value(input$n, 64))),
     "Live fixed simulation design"))
 
   boundary_details <- function(result) {
@@ -1106,8 +1122,8 @@ server <- function(input, output, session) {
     spent <- stage_spending(result)
     div(class = "otd-results-group",
       div(class = "otd-local-metrics",
-        fixed_kpi("Analyses including final", nrow(bounds), "layer-group", "blue"),
-        fixed_kpi("One-sided efficacy alpha", percent_label(result$specification$alpha), "bullseye", "violet")),
+        fixed_kpi(loc("Analyses including final"), nrow(bounds), "layer-group", "blue"),
+        fixed_kpi(loc("One-sided efficacy alpha"), percent_label(result$specification$alpha), "bullseye", "violet")),
       scientific_table(data.frame("Analysis" = seq_len(nrow(bounds)),
         "Information fraction" = percent_label(bounds$information),
         "Efficacy Z" = number_label(bounds$efficacy),
@@ -1116,20 +1132,20 @@ server <- function(input, output, session) {
         "Stage-by-stage stopping values"),
       p("Stop for efficacy when the test statistic reaches the upper boundary.",
         switch(result$specification$futility, binding = "The futility rule is binding and must be followed.",
-          nonbinding = "The futility rule is nonbinding.", none = "No interim futility boundary is configured.")))
+          nonbinding = "The futility rule is nonbinding.", none = loc("No interim futility boundary is configured."))))
   }
   enrollment_details <- function(result) {
     div(class = "otd-local-metrics",
-      fixed_kpi("Total enrollment", number_label(result$data$n_total), "users", "blue"),
-      fixed_kpi("Per arm", number_label(result$data$n_per_arm), "user-group", "teal"),
-      fixed_kpi("Achieved power", percent_label(result$data$achieved_power), "bullseye", "green"))
+      fixed_kpi(loc("Total enrollment"), number_label(result$data$n_total), "users", "blue"),
+      fixed_kpi(loc("Per arm"), number_label(result$data$n_per_arm), "user-group", "teal"),
+      fixed_kpi(loc("Achieved power"), percent_label(result$data$achieved_power), "bullseye", "green"))
   }
   output$sequential_summary <- renderUI(workflow_summary(
     list(planning_entry("seq", "Sequential boundaries", boundary_project, boundary_details, FALSE),
       planning_entry("seqsample", "Recalibrated integer enrollment", function() {
         if (value(input$endpoint, "normal") == "normal") sequential_enrollment_project()
       }, enrollment_details, FALSE)),
-    "No sequential design yet", "Calculate boundaries or plan integer enrollment to view results."))
+    loc("No sequential design yet"), loc("Calculate boundaries or plan integer enrollment to view results.")))
   output$sequential_spending_plot <- renderPlot({
     req(planning$seq)
     spending <- req(stage_spending(planning$seq))
@@ -1143,12 +1159,12 @@ server <- function(input, output, session) {
   output$adaptive_summary <- renderUI(workflow_summary(
     list(simulation_entry("adaptive", "Adaptive simulation", adaptive_project, function(result) {
       spec <- result$specification
-      summary_rows(c("Stage one enrollment" = number_label(spec$stage1),
+      localized_rows(c("Stage one enrollment" = number_label(spec$stage1),
         "Initially planned total" = number_label(spec$planned_total),
         "Stage two enrollment bounds" = paste(spec$min_stage2, "to", spec$max_stage2),
         "Conditional power target" = percent_label(spec$target_cp)),
         "Frozen adaptive configuration")
-    })), "No adaptive simulation results", "Start the adaptive simulation to estimate its operating characteristics."))
+    })), loc("No adaptive simulation results"), loc("Start the adaptive simulation to estimate its operating characteristics.")))
   output$adaptive_plot <- renderPlot({
     req(results$adaptive)
     plot_design(results$adaptive) + analysis_theme()
@@ -1163,10 +1179,10 @@ server <- function(input, output, session) {
         values <- values[is.finite(values)]
         if (length(values)) paste(number_label(signif(values, 5)), collapse = ", ") else "Unavailable"
       })
-      tagList(summary_rows(fields, "Native rpact survival planning estimates"),
+      tagList(localized_rows(fields, "Native rpact survival planning estimates"),
         p("Choose whole events and balanced integer enrollment for simulation. Verify event attainment and power at that enrollment and calendar cap."))
     }, FALSE), simulation_entry("survsim", "Survival simulation", survival_sim_project)),
-    "No survival results yet", "Plan the study or start a survival simulation to see results."))
+    loc("No survival results yet"), loc("Plan the study or start a survival simulation to see results.")))
   output$survival_profiles <- renderPlot({
     req(planning$survival)
     spec <- planning$survival$specification
@@ -1186,7 +1202,7 @@ server <- function(input, output, session) {
   })
   output$nonph_summary <- renderUI(workflow_summary(
     list(simulation_entry("nonph", "Non-proportional hazards simulation", nph_project)),
-    "No non-proportional hazards results", "Start a simulation to compare the equal-curve null and profile alternative."))
+    loc("No non-proportional hazards results"), loc("Start a simulation to compare the equal-curve null and profile alternative.")))
   output$nonph_profiles <- renderPlot({
     req(results$nonph)
     spec <- results$nonph$specification
@@ -1198,12 +1214,12 @@ server <- function(input, output, session) {
       data <- result$data
       probability <- if (is.na(data$achieved_power)) "Rejection probability" else "Achieved power"
       div(class = "otd-local-metrics",
-        fixed_kpi("Treatment enrollment", number_label(data$n_treatment), "users", "blue"),
-        fixed_kpi("Control enrollment", number_label(data$n_control), "users", "teal"),
-        fixed_kpi("Total enrollment", number_label(data$n_total), "user-group", "violet"),
-        fixed_kpi(probability, percent_label(data$rejection_probability), "bullseye", "green"))
+        fixed_kpi(loc("Treatment enrollment"), number_label(data$n_treatment), "users", "blue"),
+        fixed_kpi(loc("Control enrollment"), number_label(data$n_control), "users", "teal"),
+        fixed_kpi(loc("Total enrollment"), number_label(data$n_total), "user-group", "violet"),
+        fixed_kpi(loc(probability), percent_label(data$rejection_probability), "bullseye", "green"))
     }), simulation_entry("means_mc", "Margin simulation at explicit arm sizes", mean_mc)),
-    "No margin analysis yet", "Calculate the design or simulate its operating characteristics."))
+    loc("No margin analysis yet"), loc("Calculate the design or simulate its operating characteristics.")))
   output$means_margin_plot <- renderPlot({
     req(planning$means)
     spec <- planning$means$specification
@@ -1222,19 +1238,19 @@ server <- function(input, output, session) {
       data <- result$data
       label <- if (isTRUE(result$project$parameters$null)) "Type I error at equality null" else "Empirical power"
       div(class = "otd-local-metrics",
-        fixed_kpi(label, percent_label(data$estimate), "bullseye", "green"),
-        fixed_kpi("Monte Carlo standard error", percent_label(data$mcse), "chart-line", "teal"),
-        fixed_kpi("Exact 95% confidence interval", paste(percent_label(data$lower), "to", percent_label(data$upper)), "arrows-left-right", "violet"),
-        fixed_kpi("Replications", number_label(data$nsim), "clone", "blue"),
-        fixed_kpi("Rejections", number_label(data$rejections), "check", "blue"),
+        fixed_kpi(loc(label), percent_label(data$estimate), "bullseye", "green"),
+        fixed_kpi(loc("Monte Carlo standard error"), percent_label(data$mcse), "chart-line", "teal"),
+        fixed_kpi(loc("Exact 95% confidence interval"), paste(percent_label(data$lower), "to", percent_label(data$upper)), "arrows-left-right", "violet"),
+        fixed_kpi(loc("Replications"), number_label(data$nsim), "clone", "blue"),
+        fixed_kpi(loc("Rejections"), number_label(data$rejections), "check", "blue"),
         if (data$rejections %in% c(0, data$nsim))
           p(class = "otd-field-help", "The plug-in MCSE is zero at the observed boundary. Use the exact interval to assess Monte Carlo uncertainty."))
     }, FALSE)),
-    "No completed simulation", "Start a fixed trial simulation and follow its status in the header."))
+    loc("No completed simulation"), loc("Start a fixed trial simulation and follow its status in the header.")))
   output$comparison_empty <- renderUI({
     answer <- batch()
-    if (is.null(answer)) return(empty_result("No scenario comparison yet",
-      "Set the scenario grid and select Compare scenarios."))
+    if (is.null(answer)) return(empty_result(loc("No scenario comparison yet"),
+      loc("Set the scenario grid and select Compare scenarios.")))
     expected <- tryCatch(grid_projects(), error = function(e) NULL)
     saved <- answer$data$projects
     stale <- !identical(names(saved), names(expected)) || any(vapply(names(saved),
@@ -1249,7 +1265,7 @@ server <- function(input, output, session) {
   })
   output$scenario_count <- renderUI({
     tryCatch(p(paste(number_label(length(grid_projects())), "scenarios in the current grid.")),
-      error = function(e) calculation_issue(conditionMessage(e), "Check the scenario grid"))
+      error = function(e) calculation_issue(conditionMessage(e), loc("Check the scenario grid")))
   })
   output$scenario_heatmap <- renderPlot({
     answer <- req(batch())
@@ -1287,22 +1303,22 @@ server <- function(input, output, session) {
   output$project_metadata <- renderUI({
     project <- opened()
     answer <- selected()
-    if (is.null(project) && is.null(answer)) return(empty_result("No project or result selected",
-      "Open a JSON project or run an analysis to view its record."))
+    if (is.null(project) && is.null(answer)) return(empty_result(loc("No project or result selected"),
+      loc("Open a JSON project or run an analysis to view its record.")))
     tagList(
-      if (!is.null(project)) summary_rows(c("Opened project" = project$title, "Workflow" = project$workflow,
+      if (!is.null(project)) localized_rows(c("Opened project" = project$title, "Workflow" = project$workflow,
         "Created with" = project$created_with, "Schema version" = project$schema_version,
         "Context" = "Replay is separate from the live working design"), "Opened project metadata"),
-      if (!is.null(answer)) summary_rows(c("Selected result" = answer$kind,
+      if (!is.null(answer)) localized_rows(c("Selected result" = answer$kind,
         "Project title" = answer$project$title, "Method" = answer$provenance$method,
         "Engine" = paste(answer$provenance$engine, collapse = ", ")), "Selected result metadata"))
   })
   output$report_summary <- renderUI({
     answer <- selected()
-    if (is.null(answer)) return(empty_result("No report source yet",
-      "Calculate an analysis and choose it as the report source."))
+    if (is.null(answer)) return(empty_result(loc("No report source yet"),
+      loc("Calculate an analysis and choose it as the report source.")))
     details <- diagnose_design(answer)
-    tagList(summary_rows(c("Analysis" = details$kind, "Project" = answer$project$title,
+    tagList(localized_rows(c("Analysis" = details$kind, "Project" = answer$project$title,
       "Engine" = paste(details$provenance$engine, collapse = ", "),
       "Method" = details$provenance$method, "Project fingerprint" = details$provenance$project_fingerprint,
       "Seed" = details$provenance$seed, "Validation" = details$provenance$validation), "Report source overview"),
@@ -1318,7 +1334,7 @@ server <- function(input, output, session) {
   })
   output$catalog_table <- renderUI({
     matches <- filtered_catalog()
-    if (!nrow(matches)) return(empty_result("No matching examples", "Search by an example ID, scientific method or keyword."))
+    if (!nrow(matches)) return(empty_result(loc("No matching examples"), loc("Search by an example ID, scientific method or keyword.")))
     rows <- lapply(seq_len(nrow(matches)), function(i) {
       tags$tr(tags$th(scope = "row", matches$id[i]), tags$td(matches$title[i]), tags$td(matches$assumptions[i]),
         tags$td(tags$button(type = "button", class = "btn", `data-example` = matches$id[i],
@@ -1334,7 +1350,7 @@ server <- function(input, output, session) {
   })
   output$example_summary <- renderUI(workflow_summary(
     list(simulation_entry("example", "Example result", example_project)),
-    "No example result yet", "Choose an example and execute it to see its results."))
+    loc("No example result yet"), loc("Choose an example and execute it to see its results.")))
 
   output$has_sequential_plot <- reactive(!is.null(planning$seq))
   output$has_spending <- reactive(!is.null(planning$seq) && !is.null(stage_spending(planning$seq)))
@@ -1401,7 +1417,7 @@ server <- function(input, output, session) {
         p(paste("At",n,"per arm, minimum expected count in the",d$scenario,"is",signif(d$minimum_expected_count,4))),
         p(d$status),p("The threshold of five is only a screening heuristic. More simulations improve precision; they do not repair miscalibration."),
         p(if (in_batch) "The batch uses the uncorrected score test. Review each scenario at its frozen risks and enrollment."
-          else "Calculate design uses the score approximation. Use the separate Fisher planner for exact-test sizing."),
+          else loc("Calculate design uses the score approximation. Use the separate Fisher planner for exact-test sizing.")),
         p("At nominal 5%, exact enumeration of the uncorrected score test gives 5.69% rejection with 50 participants per arm and a 50% common response rate. Adequate expected counts do not guarantee calibration."),
         downloadButton("binary_calibration","Download historical score calibration examples"))
     },error=function(e)div(role="alert",conditionMessage(e)))
@@ -1414,6 +1430,7 @@ server <- function(input, output, session) {
       tab<-value(input$workspace,"Design configuration")
       project<-switch(tab,
         "Study planner" = live_study(),
+        "Advanced analyses" = live_advanced(),
         "Margins and allocation"=mean_plan(),
         "Non-PH survival"=nph_project(),
         "Group sequential designs"=make_project("sequential_design",c(list(engine=value(input$engine,"gsDesign")),seq_parameters()),"Review boundaries"),
@@ -1427,7 +1444,7 @@ server <- function(input, output, session) {
         "Projects and exports"=opened(),
         "Example library"=make_project("example",list(id=value(input$example,"TD-001"),nsim=value(input$nsim,1000),seed=value(input$seed,2026)),"Review example"),
         make_project("fixed_sample_size",sizing_parameters(),"Review fixed planning"))
-      if(is.null(project))return(helpText("Open a project to review its saved assumptions."))
+      if(is.null(project))return(helpText(loc("Open a project to review its saved assumptions.")))
       d<-review_project(project)
       if(tab=="Scenario comparison")d<-rbind(d,data.frame(field=c("Grid effects","Grid target powers","Scenario count"),
         value=c(value(input$grid_effects,"0.3,0.5"),value(input$grid_powers,"0.8,0.9"),as.character(length(grid_projects())))))
@@ -1483,29 +1500,29 @@ server <- function(input, output, session) {
   output$snapshot<-renderPrint({x<-selected();req(x);print_technical(if(!is.null(x$project))x$project else x$specification)})
   output$project_execute<-renderUI({
     if (!is.null(import_error())) return(calculation_issue(import_error(), "Project could not be opened"))
-    if (is.null(opened())) return(helpText("Open a valid project to enable execution."))
-    actionButton("runproject", "Execute opened project", class = "btn-primary")
+    if (is.null(opened())) return(helpText(loc("Open a valid project to enable execution.")))
+    actionButton("runproject", loc("Execute opened project"), class = "btn-primary")
   })
   output$import_preview<-renderPrint({if(!is.null(import_error()))cat(import_error()) else {print_technical(opened())}})
-  output$downloads<-renderUI({x<-selected();if(is.null(x))return(empty_result("No result selected", "Calculate or execute a project and select its result to export."));tagList(
+  output$downloads<-renderUI({x<-selected();if(is.null(x))return(empty_result(loc("No result selected"), loc("Calculate or execute a project and select its result to export.")));tagList(
     p(class = "otd-field-help", paste("Frozen export source —", x$project$title, "·", x$provenance$method)),
     if(!is.null(x$project))downloadButton("project",tr("Save project JSON", "Salvar projeto JSON")),
     if(!is.null(x$project))downloadButton("r_script",tr("Export R script", "Exportar script R")),
     downloadButton("csv",tr("Export CSV", "Exportar CSV")),downloadButton("bundle",tr("Download reproducibility bundle", "Baixar pacote de reprodução")))})
   output$report_help<-renderText({caps<-runtime_diagnostics();format<-value(input$report_format,"html")
-    if(!caps$usable[caps$capability=="Pandoc"])"Install Pandoc to render reports."
-    else if(format=="pdf"&&!caps$usable[caps$capability=="LaTeX"])"PDF is unavailable: install a LaTeX engine or choose HTML."
-    else if (is.null(selected())) "Choose a calculated result in Projects and exports to generate a report."
+    if(!caps$usable[caps$capability=="Pandoc"])loc("Install Pandoc to render reports.")
+    else if(format=="pdf"&&!caps$usable[caps$capability=="LaTeX"])loc("PDF is unavailable: install a LaTeX engine or choose HTML.")
+    else if (is.null(selected())) loc("Choose a calculated result in Projects and exports to generate a report.")
     else ""})
   output$report_download<-renderUI({x<-selected();req(x);caps<-runtime_diagnostics();format<-value(input$report_format,"html")
     if(!caps$usable[caps$capability=="Pandoc"]||(format=="pdf"&&!caps$usable[caps$capability=="LaTeX"]))return(NULL)
-    downloadButton("report","Download methodological report")})
+    downloadButton("report",translated("Download methodological report", language()))})
   output$r_script <- downloadHandler(filename = function() "OpenTrialDesign-replay.R",
     content = function(file) export_script(req(selected()), file))
   output$project<-downloadHandler(filename=function()"OpenTrialDesign-project.json",content=function(file){req(selected()$project);write_project(selected()$project,file)})
   output$csv<-downloadHandler(filename=function()"OpenTrialDesign-results.csv",content=function(file)utils::write.csv(result_table(selected()),file,row.names=FALSE))
   output$bundle<-downloadHandler(filename=function()"OpenTrialDesign-bundle.zip",content=function(file)export_bundle(selected(),file,include_report=FALSE))
-  output$report<-downloadHandler(filename=function()paste0("OpenTrialDesign-report.",value(input$report_format,"html")),content=function(file)render_report(selected(),file,value(input$report_format,"html")))
+  output$report<-downloadHandler(filename=function()paste0("OpenTrialDesign-report.",value(input$report_format,"html")),content=function(file)render_report(selected(),file,value(input$report_format,"html"),language()))
   output$guide<-downloadHandler(filename=function()"OpenTrialDesign-user-guide.html",content=function(file){
     guide<-system.file("doc/user-guide.html",package="OpenTrialDesign")
     if(!nzchar(guide))stop("Install the built source package to include the rendered user guide.")

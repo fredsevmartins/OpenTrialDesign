@@ -27,7 +27,7 @@ from that checkout, activate the same library with
 For an existing R library with the package dependencies installed, use
 `R CMD INSTALL OpenTrialDesign_0.5.1.tar.gz` with the verified release archive.
 Install the relevant optional engines for the intended workflows. The browser
-interface requires Shiny, HTML reporting requires rmarkdown and Pandoc, and
+interface requires Shiny, Word and HTML reporting require rmarkdown and Pandoc, and
 PDF reporting additionally requires LaTeX. The repository's Docker image
 provides the application and reporting tools.
 
@@ -267,7 +267,7 @@ larger runs than the application's 100,000-replication limit.
 session information, the exact result, the replay project when present and
 MD5 integrity checks. MD5 checks detect accidental changes, not authenticity.
 Use the Projects and exports tab to save JSON, CSV and ZIP, and Scientific
-reporting for HTML/PDF. The full guide is downloadable from the application.
+reporting for Word, HTML and PDF. The full guide is downloadable from the application.
 
 See the repository deployment guide for local, container and batch commands.
 The version-1 example catalog is now explicitly defined by the installed
@@ -514,3 +514,37 @@ activation dates, cluster recruitment logistics, overhead and uncertainty.
 The budget sums activation costs per site, screening costs per person screened
 and costs per randomized participant. Currency codes label the input amounts.
 No prices or exchange rates are retrieved.
+
+## Advanced analyses
+
+These examples use synthetic inputs. Review the assumptions and verify
+results independently before use in a protocol.
+
+* **Dunnett** uses a single upper critical value for 2 to 20 treatments.
+  Equal allocation and a shared control imply a correlation of 0.5 between
+  contrasts. Conditional normal integration controls the one-sided familywise
+  error for known common SD. The power target applies separately to each
+  comparison. Joint success and estimated variance require other methods.
+* **Crossover** uses PowerTOST for a two-period, two-sequence AB/BA design.
+  Enter a fractional within-subject CV and a test/reference geometric mean
+  ratio. Specify justified limits, adequate washout and a missing-data plan.
+  The reported size counts evaluable participants with both measurements.
+* **Bayesian binary comparison** treats a response as favorable. Each arm
+  updates an independent Beta(a, b) prior to Beta(a + responses, b + failures).
+  The probability that treatment exceeds control uses a finite beta sum.
+  The decision threshold needs separate operating-characteristic assessment.
+* **Recruitment** draws a common mean-one lognormal rate multiplier for each
+  simulated study. Sites open together, with independent eligibility decisions.
+  Direct costs cover activation, screening and randomized participants.
+  The deadline includes startup and final follow-up. The 5th and 95th
+  percentiles describe variation across studies. The 95% Monte Carlo interval
+  quantifies simulation precision for the estimated deadline probability.
+
+```{r advanced-examples, eval=FALSE}
+dunnett_design(treatments = 3, effect = .5, sd = 1)
+crossover_be(cv = .2, ratio = .95)
+bayesian_binary(control_events = 30, treatment_events = 45)
+x <- execute_project(trial_project("recruitment_simulation",
+  list(rate_cv = .25, nsim = 5000, seed = 2026), "Recruitment"))
+render_report(x, "recruitment.docx", "docx", language = "es")
+```

@@ -15,7 +15,15 @@ review_project <- function(project) {
   fields<-list(Workflow=w,Review="Specification review only; engine checks occur on execution",
     Validation="No independent scientific or protocol-specific validation is claimed",
     Allocation="1:1 control:treatment")
-  if (w %in% names(planning_methods())) {
+  if (w %in% names(advanced_methods())) {
+    fields$Allocation <- NULL
+    fields$Method <- switch(w,
+      dunnett_design = "One-sided Dunnett z comparisons to a common control. Known SD, balanced arms, marginal power.",
+      crossover_be = "Balanced AB/BA log-scale TOST with paired outcomes, adequate washout and no carryover.",
+      bayesian_binary = "Independent beta-binomial posteriors. Higher response is favorable. Threshold is not a type I error rate.",
+      recruitment_simulation = "Poisson screening, common lognormal rate multiplier and independent eligibility. Deadline includes startup and follow-up.")
+    for (key in setdiff(names(p), c("power","seed","nsim"))) fields[[key]] <- text(p[[key]])
+  } else if (w %in% names(planning_methods())) {
     if (w == "recruitment_plan") {
       fields$Allocation <- NULL
       fields$Randomized <- p$n_total

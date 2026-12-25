@@ -1,4 +1,5 @@
 project_arguments <- function(workflow) {
+  if (workflow %in% names(advanced_methods())) return(names(formals(advanced_methods()[[workflow]])))
   fn <- planning_methods()[[workflow]]
   if (!is.null(fn)) {
     keys <- names(formals(fn))
@@ -23,7 +24,8 @@ project_arguments <- function(workflow) {
     survival_simulation = names(formals(simulate_survival)),
     fail("unknown project workflow"))
 }
-project_workflows <- c("ancova_design", "binary_ni_design", "cluster_design", "recruitment_plan",
+project_workflows <- c("dunnett_design", "crossover_be", "bayesian_binary", "recruitment_simulation",
+  "ancova_design", "binary_ni_design", "cluster_design", "recruitment_plan",
   "example", "fixed_calibration", "fixed_fisher", "fixed_sample_size", "fixed_power", "fixed_simulation",
   "sequential_design", "sequential_means", "adaptive_simulation",
   "survival_design", "survival_simulation", "means_design", "means_simulation", "nonph_simulation")
@@ -51,6 +53,7 @@ project_defaults <- function(workflow) {
       if (is.character(value) && length(value)>1) value[1] else value
     })
   }
+  if (workflow %in% names(advanced_methods())) return(defaults(advanced_methods()[[workflow]]))
   fn <- planning_methods()[[workflow]]
   if (!is.null(fn)) {
     if (workflow == "recruitment_plan") return(defaults(fn))
@@ -149,7 +152,9 @@ check_project <- function(project) {
 execute_project <- function(project) {
   check_project(project)
   args <- project$parameters; workflow <- project$workflow
-  if (workflow %in% names(planning_methods())) {
+  if (workflow %in% names(advanced_methods())) {
+    x <- do.call(advanced_methods()[[workflow]], args)
+  } else if (workflow %in% names(planning_methods())) {
     x <- run_study_plan(workflow, args)
   } else if (startsWith(workflow, "fixed_")) {
     keys <- intersect(names(args), names(formals(trial_spec)))

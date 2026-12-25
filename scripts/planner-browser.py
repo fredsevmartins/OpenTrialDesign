@@ -1,6 +1,7 @@
 """Exercise localized planning, frozen data and a real browser JSON export."""
 import json
 import os
+import zipfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -47,9 +48,38 @@ with sync_playwright() as p:
     assert "658" in page.locator("#sp_results").inner_text()
     page.get_by_role("tab", name="Dashboard", exact=True).click()
     page.locator("#design_checks").get_by_text("Binary noninferiority", exact=True).wait_for()
+    page.locator("#language").select_option("es")
+    page.get_by_role("tab", name="Análisis avanzados", exact=True).click()
+    result = page.locator("#advanced_summary")
+    for method, label in (
+        ("crossover_be", "Potencia para equivalencia"),
+        ("bayesian_binary", "Probabilidad posterior de superioridad"),
+        ("recruitment_simulation", "Duración mediana en meses"),
+        ("dunnett_design", "Potencia por comparación"),
+    ):
+        page.locator("#advanced_method").select_option(method)
+        page.locator("#advanced_go").click()
+        result.get_by_text(label, exact=True).wait_for()
+    result.get_by_text("328", exact=True).wait_for()
+    page.locator("#language").select_option("pt-BR")
+    result.get_by_text("Poder por comparação", exact=True).wait_for()
+    page.evaluate("window.scrollTo(0, 0)")
+    page.screenshot(path=out / "advanced-pt-BR.png", full_page=True)
+    page.locator("#dunnett_design_treatments").fill("4")
+    result.get_by_text("Desatualizado", exact=False).wait_for()
+    page.get_by_role("tab", name="Relatórios científicos", exact=True).click()
+    assert page.locator("#report_source").input_value() == "advanced"
+    page.locator("#report_format").select_option("docx")
+    with page.expect_download() as download:
+        page.locator("#report").click()
+    path = out / "advanced.docx"
+    download.value.save_as(path)
+    with zipfile.ZipFile(path) as doc:
+        data = doc.read("word/document.xml").decode()
+        assert "Relatório do estudo" in data and "328" in data
     tabs = page.locator("#workspace a[data-value]")
-    assert tabs.count() == 15
-    for language in ("pt-BR", "en"):
+    assert tabs.count() == 16
+    for language in ("pt-BR", "es", "en"):
         page.locator("#language").select_option(language)
         for tab in tabs.all():
             tab.click()
@@ -57,4 +87,4 @@ with sync_playwright() as p:
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), tab.inner_text()
     assert not errors, errors
     browser.close()
-    print("Planner PT-BR/EN, 3 viewports, JSON snapshot, NI and scientific checks and 15 tabs passed.")
+    print("Planner and advanced PT-BR/ES/EN, Word, 3 viewports, JSON snapshot, NI and scientific checks and 16 tabs passed.")

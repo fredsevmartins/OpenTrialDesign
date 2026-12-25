@@ -1,3 +1,12 @@
+# OpenTrialDesign 0.5.1.9002 (development version)
+
+* Add balanced Dunnett comparisons, AB/BA bioequivalence, Bayesian binary
+  comparison and recruitment uncertainty to Shiny and the project API.
+* Add Spanish and expand Brazilian Portuguese across navigation, controls,
+  results and reports. Technical output and some specialist messages remain
+  in English.
+* Add Word export and localized summaries in Word, PDF and HTML.
+
 # OpenTrialDesign 0.5.1.9001 (development version)
 
 * Add the Study planner with ANCOVA, binary noninferiority and cluster
