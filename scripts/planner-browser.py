@@ -3,7 +3,7 @@ import json
 import os
 import zipfile
 from pathlib import Path
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 out = Path(os.getenv("OTD_ARTIFACTS", "validation"))
 out.mkdir(parents=True, exist_ok=True)
@@ -77,6 +77,18 @@ with sync_playwright() as p:
     with zipfile.ZipFile(path) as doc:
         data = doc.read("word/document.xml").decode()
         assert "Relatório do estudo" in data and "328" in data
+    page.get_by_role("tab", name="Biblioteca de exemplos", exact=True).click()
+    catalog = page.locator("#catalog_table")
+    catalog.get_by_text("Superioridade com médias normais", exact=True).wait_for()
+    page.locator("#example_search").fill("sobrevida com perdas")
+    catalog.get_by_text("TD-023", exact=True).wait_for()
+    expect(catalog.locator("tbody tr")).to_have_count(1, timeout=30000)
+    page.locator("#example_search").fill("survival dropout")
+    page.locator("#language").select_option("es")
+    catalog.get_by_text("Supervivencia con pérdidas", exact=True).wait_for()
+    page.locator("#example_search").fill("")
+    catalog.get_by_text("TD-030", exact=True).wait_for()
+    expect(catalog.locator("tbody tr")).to_have_count(30, timeout=30000)
     tabs = page.locator("#workspace a[data-value]")
     assert tabs.count() == 16
     for language in ("pt-BR", "es", "en"):
@@ -86,5 +98,11 @@ with sync_playwright() as p:
             assert tab.get_attribute("aria-selected") == "true"
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), tab.inner_text()
     assert not errors, errors
+    (out / "planner-browser.json").write_text(json.dumps({
+        "checks": [{"workflow": label, "passed": True} for label in (
+            "localized planner, costs and study checks", "frozen JSON export",
+            "four advanced workflows", "localized Word export after editing inputs",
+            "translated catalog and bilingual search", "16 tabs in three languages")],
+        "javascript_errors": errors}, indent=2))
     browser.close()
     print("Planner and advanced PT-BR/ES/EN, Word, 3 viewports, JSON snapshot, NI and scientific checks and 16 tabs passed.")

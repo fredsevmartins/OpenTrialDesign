@@ -8,6 +8,8 @@ articles:
 reference:
   - title: Specifications and fixed designs
     contents: [trial_spec, sample_size, trial_power, binary_diagnostics, means_design, simulate_means_design, simulate_nonph, compare_scenarios, review_project, scenario_grid, run_scenarios, start_scenarios]
+  - title: Study planning and advanced analyses
+    contents: [ancova_design, binary_ni_design, cluster_design, binary_calibration, fisher_sample_size, mc_replications, recruitment_plan, recruitment_simulation, dunnett_design, crossover_be, bayesian_binary]
   - title: Sequential and adaptive methods
     contents: [sequential_design, sequential_power, conditional_power, simulate_sequential, adaptive_simulation, sequential_sample_size]
   - title: Simulation and survival
@@ -15,4 +17,4 @@ reference:
   - title: Presentation and examples
     contents: [plot_design, diagnose_design, render_report, run_app, run_example, print.otd_result]
   - title: Reproducible projects and background jobs
-    contents: [trial_project, execute_project, write_project, read_project, result_table, export_bundle, runtime_diagnostics, start_simulation, simulation_status, collect_simulation, cancel_simulation]
+    contents: [trial_project, execute_project, write_project, read_project, result_table, export_script, export_bundle, runtime_diagnostics, start_simulation, simulation_status, collect_simulation, cancel_simulation]

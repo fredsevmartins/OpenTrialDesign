@@ -1,10 +1,39 @@
 # Labels in the catalog are display-only. Project keys never change with language.
 catalog_path <- system.file("shiny/translations.json", package = "OpenTrialDesign")
-catalog <- jsonlite::read_json(catalog_path, simplifyVector = FALSE)
+translation_catalog <- jsonlite::read_json(catalog_path, simplifyVector = FALSE)
+# Phrases for the parameterized descriptions returned by review_project().
+review_phrases <- c(
+  "replications per scenario; marginal exact binomial 95% intervals and MCSE",
+  "events; no administrative follow-up cap; abort if any target is unreached",
+  "per one-sided TOST component; global IUT level alpha, not 2*alpha",
+  "Higher response is better. H0: treatment minus control <=",
+  "this count diagnostic does not establish calibration",
+  "Conditional Fisher exact test. Search from 2 through",
+  "events or administrative cap, whichever occurs first",
+  "sparse counts: asymptotic calibration may be poor",
+  "Minimum expected successes/failures per arm:", "Constrained score approximation, control",
+  "Balanced ANCOVA, baseline coefficients", "screens/site/month, failure fraction",
+  "Upper efficacy boundary; futility:", "treatment:control block allocation",
+  "Expected fraction lost in each arm", "per site, screen and participant",
+  "Planned treatment/control ratio", "pooled t test of cluster means",
+  "evaluable participants per arm", "one-sided upper efficacy tail",
+  "all times use one common unit", "startup and follow-up months",
+  "one-sided lower-tail benefit", "prespecified clinical margin", "additional stage-two bounds",
+  "strictly inside both bounds", "Uniform recruitment over", "target conditional power",
+  "within-arm R squared", "additional follow-up", "Equal cluster sizes", "independent dropout",
+  "Independent dropout", "maximum enrollment", "First-stage total", "total, two-sided",
+  "One analysis at", "Uniform accrual", "total two-sided", "Control median", "treatment risk",
+  "Alternative HR", "planned total", "Control risk", "nonbinding", "Treatment", "two-sided",
+  "OR effect", "one-sided", "treatment", "Common SD", "per arm", "control", "binding", "by time",
+  "sites,", "effect", "none", "and", "SD", "At", "to")
+review_pattern <- paste0("(?<![[:alpha:]])(?:", paste0("\\Q", review_phrases,
+  "\\E", collapse = "|"), ")(?![[:alpha:]])")
+
 translated <- function(text, language) {
   if (!language %in% c("pt-BR", "es")) return(text)
   vapply(text, function(key) {
-    pair <- catalog[[key]]
+    if (is.na(key) || !nzchar(key)) return(key)
+    pair <- translation_catalog[[key]]
     if (is.null(pair)) key else pair[[if (language == "es") 2 else 1]]
   }, character(1), USE.NAMES = FALSE)
 }

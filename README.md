@@ -2,17 +2,17 @@
 
 OpenTrialDesign is an R Shiny workspace for exploratory pharmaceutical trial
 design, sample-size planning, and simulation of operating characteristics.
-The development build **0.5.1.9002** adds shared-control comparisons,
+Version **0.5.2** adds shared-control comparisons,
 crossover bioequivalence, Bayesian binary analysis, recruitment simulation
 and Word reports. The workspace offers English, Brazilian Portuguese and Spanish.
-The last release **0.5.1** added a responsive workspace with grouped sidebar navigation,
+Version **0.5.1** added a responsive workspace with grouped sidebar navigation,
 a simulation status header, expandable scientific assumptions, and results
 that distinguish the current controls from the inputs used for a calculation.
 The browser, R package, and command-line runner use the same statistical engine.
 
 [Get started](#get-started) · [Modules](#modules) · [Methods](#methods) ·
 [Scientific evidence](#scientific-evidence-and-limitations) ·
-[Release v0.5.1](https://github.com/fredsevmartins/OpenTrialDesign/releases/tag/v0.5.1)
+[Release notes](deployment/RELEASE-NOTES.md) · [Português](docs/INICIO-PT.md) · [Español](docs/INICIO-ES.md)
 
 ![OpenTrialDesign dashboard with design metrics, power curve, and quick actions for a synthetic trial.](man/figures/dashboard-v0.5.1.png)
 
@@ -20,12 +20,9 @@ The browser, R package, and command-line runner use the same statistical engine.
 
 ## Get started
 
-Install Docker and Docker Compose v2. From this development checkout, run
-`docker compose up --build -d`. For the earlier stable release, use the following commands.
+From the checkout containing version 0.5.2, use Docker with Compose v2.
 
 ```sh
-git clone --branch v0.5.1 https://github.com/fredsevmartins/OpenTrialDesign.git
-cd OpenTrialDesign
 docker compose up --build -d
 docker compose ps
 ```
@@ -40,7 +37,7 @@ For a native installation, use R 4.5 or later and Pandoc. From the repository
 root, run `Rscript scripts/install-product.R` followed by
 `Rscript scripts/start-product.R`. The installer restores locked dependencies
 into an isolated library. PDF reporting also requires LaTeX.
-[Installation and operations](https://github.com/fredsevmartins/OpenTrialDesign/blob/v0.5.1/deployment/README.md) · [User guide](https://github.com/fredsevmartins/OpenTrialDesign/blob/v0.5.1/vignettes/user-guide.Rmd)
+[Installation and operations](deployment/README.md) · [User guide](vignettes/user-guide.Rmd)
 
 ## Modules
 
@@ -84,7 +81,7 @@ export_bundle(result, "design.zip", include_report = FALSE)
 
 Project JSON records resolved inputs and the originating software version.
 Export bundles include results, methodology, provenance, and file integrity
-checks. [Method specifications](https://github.com/fredsevmartins/OpenTrialDesign/blob/v0.5.1/docs/METHOD-EXTENSIONS.md) · [Batch execution](https://github.com/fredsevmartins/OpenTrialDesign/blob/v0.5.1/deployment/README.md#run-a-saved-design-from-the-command-line)
+checks. [Method specifications](docs/METHOD-EXTENSIONS.md) · [Batch execution](deployment/README.md#run-a-saved-design-from-the-command-line)
 
 ## Advanced analyses
 
@@ -137,7 +134,7 @@ The [user guide](vignettes/user-guide.Rmd) describes assumptions for
 `recruitment_plan()`. These development methods require independent
 protocol-specific verification.
 
-## Fixed-design tools in the development build
+## Fixed-design tools
 
 In **Sample size and power**, choose **Binary response**. The default
 calculation uses the score approximation. Compare tests at the configured
@@ -152,6 +149,14 @@ x <- execute_project(plan)
 export_script(x, "replay.R")
 mc_replications(half_width = .005, probability = .80)
 ```
+
+## Verification
+
+Run `Rscript scripts/start-product.R --test` after a native installation.
+From an R session with the package library active, run
+`source("scripts/advanced-reference.R")` to reproduce the numerical
+cross-checks. See the [verification protocol](docs/VERIFICATION-0.5.2.md)
+for the models, tolerances and limits of this evidence.
 
 ## Scientific evidence and limitations
 
@@ -183,7 +188,7 @@ support confirmatory inference, independently verify it against the protocol.
 The evidence covers the tested models and confers no regulatory approval,
 clinical qualification, or scientific certification.
 
-- [Original scientific review](https://github.com/fredsevmartins/OpenTrialDesign/blob/v0.5.1/audit/scientific-review/01_EXECUTIVE_SUMMARY.md) and [evidence index](https://github.com/fredsevmartins/OpenTrialDesign/blob/v0.5.1/audit/PUBLICATION.md)
-- [Numerical revalidation matrix](https://github.com/fredsevmartins/OpenTrialDesign/blob/v0.5.1/audit/scientific-remediation/05_NUMERICAL_REVALIDATION_MATRIX.csv) and [binary calibration study](https://github.com/fredsevmartins/OpenTrialDesign/blob/v0.5.1/audit/scientific-remediation/06_BINARY_CALIBRATION_STUDY.md)
-- [Regression results](https://github.com/fredsevmartins/OpenTrialDesign/blob/v0.5.1/audit/scientific-remediation/09_REGRESSION_TEST_RESULTS.md) and [remaining limitations](https://github.com/fredsevmartins/OpenTrialDesign/blob/v0.5.1/audit/scientific-remediation/10_RESIDUAL_SCIENTIFIC_LIMITATIONS.md)
+- [Original scientific review](audit/scientific-review/01_EXECUTIVE_SUMMARY.md) and [evidence index](audit/PUBLICATION.md)
+- [Numerical revalidation matrix](audit/scientific-remediation/05_NUMERICAL_REVALIDATION_MATRIX.csv) and [binary calibration study](audit/scientific-remediation/06_BINARY_CALIBRATION_STUDY.md)
+- [Regression results](audit/scientific-remediation/09_REGRESSION_TEST_RESULTS.md) and [remaining limitations](audit/scientific-remediation/10_RESIDUAL_SCIENTIFIC_LIMITATIONS.md)
 - [Changes by release](NEWS.md), [citation](CITATION.cff), and [license](LICENSE)

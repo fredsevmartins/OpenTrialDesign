@@ -521,9 +521,11 @@ calculation_issue <- function(message, title = "Calculation could not be complet
   div(class = "otd-calculation-issue", role = "alert", strong(title), p(message))
 }
 
-scientific_table <- function(data, label) {
-  headings <- tools::toTitleCase(gsub("_", " ", names(data), fixed = TRUE))
-  div(class = "otd-table-wrap", role = "region", `aria-label` = label, tabindex = "0",
+scientific_table <- function(data, label, loc = identity) {
+  headings <- loc(names(data))
+  unchanged <- headings == names(data)
+  headings[unchanged] <- tools::toTitleCase(gsub("_", " ", headings[unchanged], fixed = TRUE))
+  div(class = "otd-table-wrap", role = "region", `aria-label` = loc(label), tabindex = "0",
     tags$table(class = "table",
       tags$thead(tags$tr(lapply(headings, function(column) tags$th(scope = "col", column)))),
       tags$tbody(lapply(seq_len(nrow(data)), function(i) {
@@ -561,10 +563,10 @@ fixed_power_plot <- function(plan, lang = "en") {
       plot.margin = ggplot2::margin(8, 12, 4, 4))
 }
 
-fixed_power_alt <- function(plan) {
-  paste("Analytical power rises with enrollment. The minimum total sample size is",
-    number_label(plan$data$n_total), "with achieved power",
-    percent_label(plan$data$achieved_power), "against a target of",
+fixed_power_alt <- function(plan, loc = identity) {
+  paste(loc("Analytical power rises with enrollment. The minimum total sample size is"),
+    number_label(plan$data$n_total), loc("with achieved power"),
+    percent_label(plan$data$achieved_power), loc("against a target of"),
     percent_label(plan$specification$power))
 }
 
@@ -597,12 +599,12 @@ fixed_design_summary <- function(spec, lang = "en") {
   stats::setNames(translated(unname(fields), lang), names(fields))
 }
 
-snapshot_status <- function(stale) {
+snapshot_status <- function(stale, loc = identity) {
   div(class = "otd-result-state", role = "status",
-    if (stale) span(class = "otd-state-pill is-stale", decorative_icon("clock"), "Outdated")
-    else span(class = "otd-state-pill is-ready", decorative_icon("check"), "Calculated"),
-    if (stale) "Inputs have changed. Rerun the analysis to refresh this result."
-    else "Frozen analysis result.")
+    if (stale) span(class = "otd-state-pill is-stale", decorative_icon("clock"), loc("Outdated"))
+    else span(class = "otd-state-pill is-ready", decorative_icon("check"), loc("Calculated")),
+    if (stale) loc("Inputs have changed. Rerun the analysis to refresh this result.")
+    else loc("Frozen analysis result."))
 }
 
 project_changed <- function(saved, live) {
@@ -643,12 +645,12 @@ survival_profile_data <- function(starts, control, treatment, horizon) {
     data.frame(time = time, survival = exp(-cumulative(treatment)), arm = "Treatment"))
 }
 
-survival_profile_plot <- function(data) {
+survival_profile_plot <- function(data, loc = identity) {
   ggplot2::ggplot(data, ggplot2::aes(x = .data$time, y = .data$survival, colour = .data$arm)) +
     ggplot2::geom_line(linewidth = 1) +
-    ggplot2::scale_colour_manual(values = c(Control = "#4b6178", Treatment = "#008c95")) +
+    ggplot2::scale_colour_manual(labels = loc, values = c(Control = "#4b6178", Treatment = "#008c95")) +
     ggplot2::scale_y_continuous(labels = percent_label, limits = c(0, 1)) +
-    ggplot2::labs(x = "Follow-up time (study units)", y = "Survival probability", colour = NULL) +
+    ggplot2::labs(x = loc("Follow-up time (study units)"), y = loc("Survival probability"), colour = NULL) +
     analysis_theme()
 }
 
@@ -750,6 +752,18 @@ server <- function(input, output, session) {
   portuguese <- reactive(identical(input$language, "pt-BR"))
   tr <- function(en, pt) if (portuguese()) pt else translated(en, language())
   loc <- function(text) translated(text, language())
+  display_table <- function(data) {
+    if (!is.null(data)) names(data) <- loc(names(data))
+    data
+  }
+  job_label <- function(message) {
+    if (language() == "en") return(message)
+    fields <- strsplit(message, ": ", fixed = TRUE)[[1]]
+    if (!length(fields)) return("")
+    fields[1] <- loc(fields[1])
+    if (length(fields) == 2) fields[2] <- loc(fields[2])
+    paste(fields, collapse = " · ")
+  }
   localized_rows <- function(fields, label) {
     names(fields) <- loc(names(fields))
     summary_rows(fields, loc(label))
@@ -799,36 +813,38 @@ server <- function(input, output, session) {
   observeEvent(input$calibrate, eager("calibration", execute_project(calibration_project())))
   observeEvent(input$plan_fisher, eager("fisher", execute_project(fisher_project())))
   recruitment_note <- function(d) {
-    if (!is.null(d$loss)) p(paste0("With ", percent_label(d$loss), " expected losses, recruit ",
-      number_label(d$recruit_per_arm), " per arm (", number_label(d$recruit_total),
-      " total). Power assumes the evaluable counts. Inflation cannot correct missing-data bias."))
+    if (!is.null(d$loss)) p(sprintf(switch(language(),
+      "pt-BR" = "Com perdas previstas de %s, recrute %s por braço (%s no total). O poder pressupõe participantes avaliáveis. Aumentar a amostra não corrige o viés por dados ausentes.",
+      es = "Con pérdidas previstas del %s, reclute %s por brazo (%s en total). La potencia supone participantes evaluables. Ampliar la muestra no corrige el sesgo por datos faltantes.",
+      "With %s expected losses, recruit %s per arm (%s total). Power assumes the evaluable counts. Inflation cannot correct missing-data bias."),
+      percent_label(d$loss), number_label(d$recruit_per_arm), number_label(d$recruit_total)))
   }
   output$exact_results <- renderUI({
     a <- planning$calibration
     b <- planning$fisher
     tagList(
       if (!is.null(planning_errors$calibration)) calculation_issue(planning_errors$calibration, loc("Calibration failed"))
-      else if (!is.null(a)) result_card("Binary calibration", "Rejection probability at fixed enrollment", "table",
-        snapshot_status(project_changed(a$project, calibration_project())),
+      else if (!is.null(a)) result_card(loc("Binary calibration"), loc("Rejection probability at fixed enrollment"), "table",
+        snapshot_status(project_changed(a$project, calibration_project()), loc),
         div(class = "otd-table-wrap", tableOutput("exact_table")),
-        p("Null rejection is evaluated at the specified control risk. The score test can exceed nominal alpha.")),
+        p(loc("Null rejection is evaluated at the specified control risk. The score test can exceed nominal alpha."))),
       if (!is.null(planning_errors$fisher)) calculation_issue(planning_errors$fisher, loc("Fisher planning failed"))
-      else if (!is.null(b)) result_card("Fisher sample size", loc("First qualifying equal-arm design"), "calculator",
-        snapshot_status(project_changed(b$project, fisher_project())),
-        p(strong(paste(number_label(b$data$n_per_arm), "evaluable participants per arm")),
-          paste0(" (", number_label(b$data$n_total), " total) for ", percent_label(b$data$achieved_power),
-            " power at target ", percent_label(b$specification$power), ".")),
-        p(paste("Equality-null rejection", percent_label(b$data$null_rejection),
-          "at control risk", percent_label(b$data$null_risk))),
+      else if (!is.null(b)) result_card(loc("Fisher sample size"), loc("First qualifying equal-arm design"), "calculator",
+        snapshot_status(project_changed(b$project, fisher_project()), loc),
+        p(strong(paste(number_label(b$data$n_per_arm), loc("evaluable participants per arm"))),
+          paste0(" (", number_label(b$data$n_total), loc(" total) for "), percent_label(b$data$achieved_power),
+            loc(" power at target "), percent_label(b$specification$power), ".")),
+        p(paste(loc("Equality-null rejection"), percent_label(b$data$null_rejection),
+          loc("at control risk"), percent_label(b$data$null_risk))),
         recruitment_note(b$data),
         p(loc("Power may decrease at larger sizes. Recheck any revised enrollment."))))
   })
-  output$exact_table <- renderTable(result_table(req(planning$calibration)), digits = 5)
+  output$exact_table <- renderTable(display_table(result_table(req(planning$calibration))), digits = 5)
   mc_count <- reactive(mc_replications(value(input$mc_width, 1) / 100))
   output$mc_advice <- renderUI(tryCatch({
     n <- mc_count()
-    p(paste(number_label(n), "replications per scenario."),
-      if (n > 100000) "Above the app limit. Use the R API or choose a wider interval.")
+    p(paste(number_label(n), loc("replications per scenario.")),
+      if (n > 100000) loc("Above the app limit. Use the R API or choose a wider interval."))
   }, error = function(e) calculation_issue(conditionMessage(e))))
   observeEvent(input$apply_mc, tryCatch({
     n <- mc_count()
@@ -974,7 +990,7 @@ server <- function(input, output, session) {
     if (identical(message, "Idle")) return(metric_value(tr("Idle", "Inativa"), tr("No active job", "Nenhuma tarefa ativa")))
     state <- sub("[: ].*$", "", message)
     detail <- trimws(sub("^[^: ]+[: ]*", "", message))
-    metric_value(tools::toTitleCase(state), if (nzchar(detail)) detail else loc("Most recent job"))
+    metric_value(loc(tools::toTitleCase(state)), if (nzchar(detail)) loc(detail) else loc("Most recent job"))
   })
 
   output$dashboard_overview <- renderUI(localized_rows(fixed_design_summary(specification(), language()), tr("Live study design", "Desenho atual")))
@@ -995,7 +1011,7 @@ server <- function(input, output, session) {
   })
 
   output$dashboard_power <- renderPlot(fixed_power_plot(dashboard_plan(), language()),
-    alt = function() fixed_power_alt(dashboard_plan()), execOnResize = TRUE)
+    alt = function() fixed_power_alt(dashboard_plan(), loc), execOnResize = TRUE)
 
   output$has_fixed_plan <- reactive(!is.null(planning$fixed))
   outputOptions(output, "has_fixed_plan", suspendWhenHidden = FALSE)
@@ -1070,21 +1086,21 @@ server <- function(input, output, session) {
     }
     tagList(
       tags$h3(loc("Method and assumptions")),
-      p(paste(plan$provenance$method, "·", paste(plan$provenance$engine, collapse = ", "))),
+      p(paste(loc(plan$provenance$method), "·", paste(plan$provenance$engine, collapse = ", "))),
       p(paste(loc("Hypothesis"), loc(fixed_hypothesis(spec$alternative)), sep = " — ")),
-      tags$ul(lapply(plan$provenance$assumptions, tags$li)),
-      p(class = "otd-field-help", paste("Validation", plan$provenance$validation, sep = " — ")),
+      tags$ul(lapply(loc(plan$provenance$assumptions), tags$li)),
+      p(class = "otd-field-help", paste(loc("Validation"), loc(plan$provenance$validation), sep = " — ")),
       tags$h3(loc("Full-precision values")),
       div(class = "otd-table-wrap", tags$table(class = "table",
         tags$tbody(lapply(names(numbers), function(label) {
-          tags$tr(tags$th(scope = "row", label), tags$td(sprintf("%.17g", numbers[[label]])))
+          tags$tr(tags$th(scope = "row", loc(label)), tags$td(sprintf("%.17g", numbers[[label]])))
         })))),
-      tags$h3("Result table"))
+      tags$h3(loc("Result table")))
   })
   output$fixed_power_curve <- renderPlot({
     req(planning$fixed)
     fixed_power_plot(planning$fixed, language())
-  }, alt = function() fixed_power_alt(planning$fixed), execOnResize = TRUE)
+  }, alt = function() fixed_power_alt(planning$fixed, loc), execOnResize = TRUE)
 
   workflow_summary <- function(entries, empty_title, instruction) {
     populated <- Filter(function(entry) !is.null(entry$result) || !is.null(entry$error), entries)
@@ -1092,15 +1108,15 @@ server <- function(input, output, session) {
     tagList(lapply(populated, function(entry) {
       result <- entry$result
       tagList(
-        if (!is.null(entry$error)) calculation_issue(entry$error, entry$title),
+        if (!is.null(entry$error)) calculation_issue(entry$error, loc(entry$title)),
         if (!is.null(result)) {
           stale <- project_changed(result$project, entry$live())
           table <- if (entry$show_table) tryCatch(result_table(result), error = function(e) NULL)
-          result_card(entry$title, paste(result$provenance$engine, collapse = " · "), "chart-simple",
-            snapshot_status(stale),
-            p(class = "otd-field-help", result$provenance$method),
+          result_card(loc(entry$title), paste(result$provenance$engine, collapse = " · "), "chart-simple",
+            snapshot_status(stale, loc),
+            p(class = "otd-field-help", loc(result$provenance$method)),
             if (!is.null(entry$details)) entry$details(result),
-            if (!is.null(table) && nrow(table)) scientific_table(table, entry$title))
+            if (!is.null(table) && nrow(table)) scientific_table(table, entry$title, loc))
         })
     }))
   }
@@ -1129,10 +1145,10 @@ server <- function(input, output, session) {
         "Efficacy Z" = number_label(bounds$efficacy),
         "Futility Z" = ifelse(is.finite(bounds$futility), number_label(bounds$futility), "—"),
         "Cumulative alpha" = if (is.null(spent)) "—" else percent_label(spent$alpha), check.names = FALSE),
-        "Stage-by-stage stopping values"),
-      p("Stop for efficacy when the test statistic reaches the upper boundary.",
-        switch(result$specification$futility, binding = "The futility rule is binding and must be followed.",
-          nonbinding = "The futility rule is nonbinding.", none = loc("No interim futility boundary is configured."))))
+        "Stage-by-stage stopping values", loc),
+      p(loc("Stop for efficacy when the test statistic reaches the upper boundary."),
+        switch(result$specification$futility, binding = loc("The futility rule is binding and must be followed."),
+          nonbinding = loc("The futility rule is nonbinding."), none = loc("No interim futility boundary is configured."))))
   }
   enrollment_details <- function(result) {
     div(class = "otd-local-metrics",
@@ -1154,21 +1170,21 @@ server <- function(input, output, session) {
       ggplot2::geom_point(colour = "#008C95", size = 2.7) +
       ggplot2::scale_x_continuous(labels = percent_label) +
       ggplot2::scale_y_continuous(labels = percent_label) +
-      ggplot2::labs(x = "Information fraction", y = "Cumulative one-sided alpha") + analysis_theme()
-  }, alt = "Cumulative one-sided efficacy alpha spent at each planned information fraction.")
+      ggplot2::labs(x = loc("Information fraction"), y = loc("Cumulative one-sided alpha")) + analysis_theme()
+  }, alt = function() loc("Cumulative one-sided efficacy alpha spent at each planned information fraction."))
   output$adaptive_summary <- renderUI(workflow_summary(
     list(simulation_entry("adaptive", "Adaptive simulation", adaptive_project, function(result) {
       spec <- result$specification
       localized_rows(c("Stage one enrollment" = number_label(spec$stage1),
         "Initially planned total" = number_label(spec$planned_total),
-        "Stage two enrollment bounds" = paste(spec$min_stage2, "to", spec$max_stage2),
+        "Stage two enrollment bounds" = paste(spec$min_stage2, loc("to"), spec$max_stage2),
         "Conditional power target" = percent_label(spec$target_cp)),
         "Frozen adaptive configuration")
     })), loc("No adaptive simulation results"), loc("Start the adaptive simulation to estimate its operating characteristics.")))
   output$adaptive_plot <- renderPlot({
     req(results$adaptive)
     plot_design(results$adaptive) + analysis_theme()
-  }, alt = "Rejection probabilities for the equality null and alternative with exact 95 percent Monte Carlo intervals.")
+  }, alt = function() loc("Rejection probabilities for the equality null and alternative with exact 95 percent Monte Carlo intervals."))
   output$survival_summary <- renderUI(workflow_summary(
     list(planning_entry("survival", "Survival study plan", survival_plan_project, function(result) {
       native <- result$data$native
@@ -1180,7 +1196,7 @@ server <- function(input, output, session) {
         if (length(values)) paste(number_label(signif(values, 5)), collapse = ", ") else "Unavailable"
       })
       tagList(localized_rows(fields, "Native rpact survival planning estimates"),
-        p("Choose whole events and balanced integer enrollment for simulation. Verify event attainment and power at that enrollment and calendar cap."))
+        p(loc("Choose whole events and balanced integer enrollment for simulation. Verify event attainment and power at that enrollment and calendar cap.")))
     }, FALSE), simulation_entry("survsim", "Survival simulation", survival_sim_project)),
     loc("No survival results yet"), loc("Plan the study or start a survival simulation to see results.")))
   output$survival_profiles <- renderPlot({
@@ -1188,17 +1204,17 @@ server <- function(input, output, session) {
     spec <- planning$survival$specification
     hazard <- log(2) / spec$median_control
     survival_profile_plot(survival_profile_data(0, hazard, hazard * spec$hazard_ratio,
-      spec$accrual + spec$followup))
-  }, alt = "Model-implied treatment and control survival curves from the frozen exponential planning model.")
+      spec$accrual + spec$followup), loc)
+  }, alt = function() loc("Model-implied treatment and control survival curves from the frozen exponential planning model."))
   output$nonph_intervals <- renderUI({
     spec <- tryCatch(nph_project()$parameters, error = function(e) NULL)
     if (is.null(spec) || length(spec$times) != length(spec$lambda_control) ||
         length(spec$times) != length(spec$lambda_treatment)) {
-      return(helpText("Enter the same number of interval starts, control hazards and treatment hazards."))
+      return(helpText(loc("Enter the same number of interval starts, control hazards and treatment hazards.")))
     }
-    scientific_table(data.frame(start = spec$times, end = c(spec$times[-1], "Unbounded"),
+    scientific_table(data.frame(start = spec$times, end = c(spec$times[-1], loc("Unbounded")),
       control_hazard = spec$lambda_control, treatment_hazard = spec$lambda_treatment),
-      "Live nonproportional hazard intervals")
+      "Live nonproportional hazard intervals", loc)
   })
   output$nonph_summary <- renderUI(workflow_summary(
     list(simulation_entry("nonph", "Non-proportional hazards simulation", nph_project)),
@@ -1207,8 +1223,8 @@ server <- function(input, output, session) {
     req(results$nonph)
     spec <- results$nonph$specification
     end <- max(spec$times) + spec$accrual
-    survival_profile_plot(survival_profile_data(spec$times, spec$lambda_control, spec$lambda_treatment, end))
-  }, alt = "Model-implied survival for treatment and control from the frozen piecewise hazard profiles.")
+    survival_profile_plot(survival_profile_data(spec$times, spec$lambda_control, spec$lambda_treatment, end), loc)
+  }, alt = function() loc("Model-implied survival for treatment and control from the frozen piecewise hazard profiles."))
   output$means_summary <- renderUI(workflow_summary(
     list(planning_entry("means", "Normal margin design", mean_plan, function(result) {
       data <- result$data
@@ -1230,9 +1246,9 @@ server <- function(input, output, session) {
       ggplot2::geom_vline(xintercept = 0, linetype = "dotted", colour = "#64748B") +
       ggplot2::geom_point(size = 3.5) +
       ggplot2::scale_colour_manual(values = c("Hypothesis boundary" = "#64748B", "Assumed effect" = "#008C95")) +
-      ggplot2::labs(x = "Treatment minus control mean", y = NULL) +
+      ggplot2::labs(x = loc("Treatment minus control mean"), y = NULL) +
       analysis_theme() + ggplot2::theme(legend.position = "none")
-  }, alt = "The frozen assumed effect and the prespecified hypothesis boundary or equivalence bounds.")
+  }, alt = function() loc("The frozen assumed effect and the prespecified hypothesis boundary or equivalence bounds."))
   output$simulation_summary <- renderUI(workflow_summary(
     list(simulation_entry("sim", "Fixed trial simulation", fixed_sim_project, function(result) {
       data <- result$data
@@ -1240,11 +1256,11 @@ server <- function(input, output, session) {
       div(class = "otd-local-metrics",
         fixed_kpi(loc(label), percent_label(data$estimate), "bullseye", "green"),
         fixed_kpi(loc("Monte Carlo standard error"), percent_label(data$mcse), "chart-line", "teal"),
-        fixed_kpi(loc("Exact 95% confidence interval"), paste(percent_label(data$lower), "to", percent_label(data$upper)), "arrows-left-right", "violet"),
+        fixed_kpi(loc("Exact 95% confidence interval"), paste(percent_label(data$lower), loc("to"), percent_label(data$upper)), "arrows-left-right", "violet"),
         fixed_kpi(loc("Replications"), number_label(data$nsim), "clone", "blue"),
         fixed_kpi(loc("Rejections"), number_label(data$rejections), "check", "blue"),
         if (data$rejections %in% c(0, data$nsim))
-          p(class = "otd-field-help", "The plug-in MCSE is zero at the observed boundary. Use the exact interval to assess Monte Carlo uncertainty."))
+          p(class = "otd-field-help", loc("The plug-in MCSE is zero at the observed boundary. Use the exact interval to assess Monte Carlo uncertainty.")))
     }, FALSE)),
     loc("No completed simulation"), loc("Start a fixed trial simulation and follow its status in the header.")))
   output$comparison_empty <- renderUI({
@@ -1256,15 +1272,15 @@ server <- function(input, output, session) {
     stale <- !identical(names(saved), names(expected)) || any(vapply(names(saved),
       function(id) project_changed(saved[[id]], expected[[id]]), logical(1)))
     first <- saved[[1]]
-    tagList(snapshot_status(stale),
+    tagList(snapshot_status(stale, loc),
       if (first$workflow == "fixed_simulation") {
         div(class = "otd-note", p(if (isTRUE(first$parameters$null))
-          "At fixed enrollment, effects and target powers do not change the equality-null data or test. Differences between rows reflect Monte Carlo variation."
-        else "At fixed enrollment, target power does not alter the simulation. Compare alternative effects using the marginal confidence intervals."))
+          loc("At fixed enrollment, effects and target powers do not change the equality-null data or test. Differences between rows reflect Monte Carlo variation.")
+        else loc("At fixed enrollment, target power does not alter the simulation. Compare alternative effects using the marginal confidence intervals.")))
       })
   })
   output$scenario_count <- renderUI({
-    tryCatch(p(paste(number_label(length(grid_projects())), "scenarios in the current grid.")),
+    tryCatch(p(paste(number_label(length(grid_projects())), loc("scenarios in the current grid."))),
       error = function(e) calculation_issue(conditionMessage(e), loc("Check the scenario grid")))
   })
   output$scenario_heatmap <- renderPlot({
@@ -1277,28 +1293,28 @@ server <- function(input, output, session) {
         ggplot2::geom_pointrange(colour = "#008C95",
           position = ggplot2::position_jitter(width = .13, height = 0, seed = 1)) +
         ggplot2::scale_y_continuous(labels = percent_label, limits = c(0, 1)) +
-        ggplot2::labs(x = "Treatment minus control effect",
-          y = "Rejection probability (marginal 95% MC interval)") + analysis_theme())
+        ggplot2::labs(x = loc("Treatment minus control effect"),
+          y = loc("Rejection probability (marginal 95% MC interval)")) + analysis_theme())
     }
     ggplot2::ggplot(data, ggplot2::aes(x = factor(.data$effect), y = factor(.data$target), fill = .data$value)) +
       ggplot2::geom_tile(colour = "white") +
       ggplot2::scale_fill_gradient(low = "#e3f5f6", high = "#007680") +
-      ggplot2::labs(x = "Treatment minus control effect", y = "Target power", fill = data$metric[1]) +
+      ggplot2::labs(x = loc("Treatment minus control effect"), y = loc("Target power"), fill = loc(data$metric[1])) +
       analysis_theme()
-  }, alt = "Required enrollment by design assumptions, or simulated alternative rejection probabilities with marginal intervals.")
+  }, alt = function() loc("Required enrollment by design assumptions, or simulated alternative rejection probabilities with marginal intervals."))
   output$scenario_power_plot <- renderPlot({
     answer <- req(batch())
     data <- scenario_plot_data(answer)
     data <- data[data$metric == "Achieved power (%)", ]
-    req(nrow(data))
+    req(nrow(data) > 0L)
     ggplot2::ggplot(data, ggplot2::aes(x = .data$effect, y = .data$value / 100)) +
       ggplot2::geom_hline(ggplot2::aes(yintercept = .data$target), linetype = "dashed", colour = "#64748B") +
       ggplot2::geom_point(colour = "#008C95", size = 3) +
       ggplot2::facet_wrap(ggplot2::vars(.data$target), labeller = ggplot2::label_both) +
       ggplot2::scale_y_continuous(labels = percent_label) +
-      ggplot2::labs(x = "Treatment minus control effect", y = "Achieved analytical power") +
+      ggplot2::labs(x = loc("Treatment minus control effect"), y = loc("Achieved analytical power")) +
       analysis_theme()
-  }, alt = "Achieved analytical power for each planned scenario. Dashed lines show each panel's target power.")
+  }, alt = function() loc("Achieved analytical power for each planned scenario. Dashed lines show each panel's target power."))
 
   output$project_metadata <- renderUI({
     project <- opened()
@@ -1320,17 +1336,24 @@ server <- function(input, output, session) {
     details <- diagnose_design(answer)
     tagList(localized_rows(c("Analysis" = details$kind, "Project" = answer$project$title,
       "Engine" = paste(details$provenance$engine, collapse = ", "),
-      "Method" = details$provenance$method, "Project fingerprint" = details$provenance$project_fingerprint,
-      "Seed" = details$provenance$seed, "Validation" = details$provenance$validation), "Report source overview"),
-      tags$h3("Assumptions"),
-      tags$ul(lapply(details$provenance$assumptions, tags$li)))
+      "Method" = loc(details$provenance$method), "Project fingerprint" = details$provenance$project_fingerprint,
+      "Seed" = details$provenance$seed, "Validation" = loc(details$provenance$validation)), "Report source overview"),
+      tags$h3(loc("Assumptions")),
+      tags$ul(lapply(loc(details$provenance$assumptions), tags$li)))
   })
 
   catalog <- utils::read.csv(system.file("examples/catalog.csv", package = "OpenTrialDesign"))
+  local_examples <- reactive({
+    rows <- catalog
+    for (field in c("title", "assumptions", "status")) rows[[field]] <- loc(rows[[field]])
+    rows
+  })
   filtered_catalog <- reactive({
     search <- trimws(value(input$example_search, ""))
-    hits <- grepl(tolower(search), tolower(paste(catalog$id, catalog$title, catalog$assumptions)), fixed = TRUE)
-    catalog[hits, , drop = FALSE]
+    rows <- local_examples()
+    hits <- grepl(tolower(search), tolower(paste(rows$id, rows$title, rows$assumptions,
+      catalog$title, catalog$assumptions)), fixed = TRUE)
+    rows[hits, , drop = FALSE]
   })
   output$catalog_table <- renderUI({
     matches <- filtered_catalog()
@@ -1338,14 +1361,14 @@ server <- function(input, output, session) {
     rows <- lapply(seq_len(nrow(matches)), function(i) {
       tags$tr(tags$th(scope = "row", matches$id[i]), tags$td(matches$title[i]), tags$td(matches$assumptions[i]),
         tags$td(tags$button(type = "button", class = "btn", `data-example` = matches$id[i],
-          `aria-label` = paste("Select", matches$id[i]), "Select")))
+          `aria-label` = paste(loc("Select"), matches$id[i]), loc("Select"))))
     })
     div(class = "otd-table-wrap", tags$table(class = "table",
-      tags$thead(tags$tr(lapply(c("ID", "Example", "Assumptions", "Action"), function(x) tags$th(scope = "col", x)))),
+      tags$thead(tags$tr(lapply(c("ID", "Example", "Assumptions", "Action"), function(x) tags$th(scope = "col", loc(x))))),
       tags$tbody(rows)))
   })
   output$catalog_selection <- renderUI({
-    row <- catalog[catalog$id == value(input$example, "TD-001"), , drop = FALSE]
+    row <- local_examples()[catalog$id == value(input$example, "TD-001"), , drop = FALSE]
     tags$div(tags$h3(paste(row$id, row$title, sep = " · ")), p(row$assumptions), p(class = "otd-field-help", row$status))
   })
   output$example_summary <- renderUI(workflow_summary(
@@ -1413,13 +1436,17 @@ server <- function(input, output, session) {
         d$scenario <- "least populated batch scenario"
       }
       div(class="otd-note",id="binary-approximation-guidance",role=if(d$sparse)"alert" else "note",
-        h4(if(d$sparse)"Sparse binary counts: review the analysis" else "Binary approximation guidance"),
-        p(paste("At",n,"per arm, minimum expected count in the",d$scenario,"is",signif(d$minimum_expected_count,4))),
-        p(d$status),p("The threshold of five is only a screening heuristic. More simulations improve precision; they do not repair miscalibration."),
-        p(if (in_batch) "The batch uses the uncorrected score test. Review each scenario at its frozen risks and enrollment."
+        h4(if(d$sparse)loc("Sparse binary counts: review the analysis") else loc("Binary approximation guidance")),
+        p(sprintf(switch(language(),
+          "pt-BR" = "Com %s por braço, a menor contagem esperada no cenário de %s é %s.",
+          es = "Con %s por brazo, el recuento mínimo esperado en el escenario de %s es %s.",
+          "At %s per arm, minimum expected count in the %s is %s"),
+          n, loc(d$scenario), signif(d$minimum_expected_count,4))),
+        p(loc(d$status)),p(loc("The threshold of five is only a screening heuristic. More simulations improve precision; they do not repair miscalibration.")),
+        p(if (in_batch) loc("The batch uses the uncorrected score test. Review each scenario at its frozen risks and enrollment.")
           else loc("Calculate design uses the score approximation. Use the separate Fisher planner for exact-test sizing.")),
-        p("At nominal 5%, exact enumeration of the uncorrected score test gives 5.69% rejection with 50 participants per arm and a 50% common response rate. Adequate expected counts do not guarantee calibration."),
-        downloadButton("binary_calibration","Download historical score calibration examples"))
+        p(loc("At nominal 5%, exact enumeration of the uncorrected score test gives 5.69% rejection with 50 participants per arm and a 50% common response rate. Adequate expected counts do not guarantee calibration.")),
+        downloadButton("binary_calibration",loc("Download historical score calibration examples")))
     },error=function(e)div(role="alert",conditionMessage(e)))
   })
   output$binary_calibration<-downloadHandler(filename=function()"binary-score-calibration-v0.3.0.csv",content=function(file){
@@ -1453,11 +1480,30 @@ server <- function(input, output, session) {
         "Group sequential designs"=if(value(input$endpoint,"normal")=="normal")list(make_project("sequential_means",c(list(effect=value(input$effect,.5),sd=value(input$sd,1)),seq_parameters()),"Integer enrollment")) else list(),
         "Survival studies"=list(make_project("survival_design",c(survival_parameters(),list(power=value(input$power,.8))),"Survival planning")),
         "Design configuration"=list(make_project("fixed_power",c(fixed_parameters(),list(n_per_arm=value(input$n,64))),"Power at selected enrollment")),list())
-      review_table<-function(rows)tags$table(class="table",tags$tbody(lapply(seq_len(nrow(rows)),function(i)tags$tr(tags$th(scope="row",rows$field[i]),tags$td(rows$value[i])))))
+      review_value <- function(x) {
+        if (language() == "en") return(x)
+        if (x %in% names(translation_catalog)) return(loc(x))
+        if (tab == "Example library" && startsWith(x, paste0(project$parameters$id, "; "))) {
+          row <- local_examples()[catalog$id == project$parameters$id, ]
+          return(paste(row$id, row$title, row$assumptions, row$status))
+        }
+        # Match original phrases in one pass. Never retranslate a replacement.
+        matches <- gregexpr(review_pattern, x, perl = TRUE)
+        fragments <- regmatches(x, matches)[[1]]
+        if (length(fragments)) regmatches(x, matches) <- list(loc(fragments))
+        x
+      }
+      review_field <- function(field) {
+        key <- gsub(" ", "_", field, fixed = TRUE)
+        if (tab == "Advanced analyses" && key %in% names(advanced_fields))
+          return(loc(advanced_fields[[key]]))
+        loc(field)
+      }
+      review_table<-function(rows)tags$table(class="table",tags$tbody(lapply(seq_len(nrow(rows)),function(i)tags$tr(tags$th(scope="row",review_field(rows$field[i])),tags$td(review_value(rows$value[i]))))))
       tagList(
-        tags$table(class="table",tags$caption("Live specification; calculated results keep their own frozen settings"),
-          tags$tbody(lapply(seq_len(nrow(d)),function(i)tags$tr(tags$th(scope="row",d$field[i]),tags$td(d$value[i]))))),
-        lapply(extras,function(extra)tags$details(tags$summary(extra$title),review_table(review_project(extra)))))
+        tags$table(class="table",tags$caption(loc("Live specification; calculated results keep their own frozen settings")),
+          tags$tbody(lapply(seq_len(nrow(d)),function(i)tags$tr(tags$th(scope="row",review_field(d$field[i])),tags$td(review_value(d$value[i])))))),
+        lapply(extras,function(extra)tags$details(tags$summary(loc(extra$title)),review_table(review_project(extra)))))
     }, error = function(e) {
       p(class = "otd-review-error", role = "alert", conditionMessage(e))
     })
@@ -1475,8 +1521,10 @@ server <- function(input, output, session) {
   output$sequential_result<-renderPrint(print_technical(seq()))
   output$sequential_plot<-renderPlot({
     req(planning$seq)
-    plot_design(planning$seq) + analysis_theme()
-  }, alt = "Engine-reported efficacy and any configured futility boundaries at each information fraction.")
+    plot_design(planning$seq) + ggplot2::scale_colour_discrete(labels = loc) +
+      ggplot2::labs(x = loc("Information fraction"), y = loc("Canonical Z boundary"),
+        colour = loc("Stopping rule")) + analysis_theme()
+  }, alt = function() loc("Engine-reported efficacy and any configured futility boundaries at each information fraction."))
   output$seqsample_table<-renderTable({req(seqsample());result_table(seqsample())});output$seqsample_result<-renderPrint(print_technical(seqsample()))
   output$adaptive_result<-renderPrint(print_technical(adaptive()))
   output$survival_result<-renderPrint(print_technical(surv()))
@@ -1484,11 +1532,11 @@ server <- function(input, output, session) {
   output$simulation_result<-renderPrint(print_technical(sim()))
   output$simulation_plot<-renderPlot({
     req(sim())
-    plot_design(sim()) + analysis_theme()
-  }, alt = "Observed rejection probability with its exact 95 percent Monte Carlo interval.")
-  output$comparison<-renderTable(comparison());output$example_result<-renderPrint(print_technical(example()))
-  output$example_assumptions<-renderPrint({print(catalog[catalog$id==input$example,])})
-  output$job_status <- renderText(if (identical(job_message(), "Idle")) tr("Idle", "Inativa") else job_message())
+    plot_design(sim()) + ggplot2::labs(y = loc("Rejection probability (exact 95% Monte Carlo interval)")) + analysis_theme()
+  }, alt = function() loc("Observed rejection probability with its exact 95 percent Monte Carlo interval."))
+  output$comparison<-renderTable(display_table(comparison()));output$example_result<-renderPrint(print_technical(example()))
+  output$example_assumptions<-renderPrint({print(local_examples()[catalog$id==input$example,])})
+  output$job_status <- renderText(job_label(job_message()))
   output$job_status_icon <- renderUI({
     message <- job_message()
     state <- tolower(sub("[: ].*$", "", message))
@@ -1496,7 +1544,7 @@ server <- function(input, output, session) {
       cancelled = "stop", cancellation = "triangle-exclamation", "minus")
     span(class = paste("otd-status-icon", paste0("is-", state)), decorative_icon(glyph))
   })
-  output$capabilities<-renderTable(runtime_diagnostics())
+  output$capabilities<-renderTable(display_table(runtime_diagnostics()))
   output$snapshot<-renderPrint({x<-selected();req(x);print_technical(if(!is.null(x$project))x$project else x$specification)})
   output$project_execute<-renderUI({
     if (!is.null(import_error())) return(calculation_issue(import_error(), "Project could not be opened"))

@@ -20,7 +20,7 @@ with sync_playwright() as p:
   assert not report['violations'],json.dumps(report['violations'],indent=2)
  page.get_by_role('tab',name='Design configuration',exact=True).click()
  page.locator('#scientific-contract > summary').click()
- assert 'two-sided' in page.locator('#scientific-contract').inner_text()
+ page.locator('#scientific-contract').get_by_text('two-sided',exact=False).first.wait_for()
  page.locator('#effect').fill('-0.3')
  page.locator("#alternative").select_option("less")
  page.wait_for_function("document.querySelector('#scientific-contract').textContent.includes('H1: effect < 0')")

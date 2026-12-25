@@ -17,8 +17,14 @@ ENV R_LIBS=/opt/otd-library \
 WORKDIR /opt/OpenTrialDesign
 COPY renv.lock ./
 RUN --mount=type=secret,id=extra_ca,required=false \
-    if [ -f /run/secrets/extra_ca ]; then cat /run/secrets/extra_ca >> /etc/ssl/certs/ca-certificates.crt; fi
-RUN mkdir -p /opt/otd-library && Rscript -e 'options(Ncpus=2); install.packages("renv", repos="https://cloud.r-project.org"); renv::consent(provided=TRUE); renv::restore(lockfile="renv.lock", library="/opt/otd-library", prompt=FALSE)'
+    set -eu; \
+    if [ -f /run/secrets/extra_ca ]; then \
+      cat /etc/ssl/certs/ca-certificates.crt /run/secrets/extra_ca > /tmp/otd-build-ca.pem; \
+      export CURL_CA_BUNDLE=/tmp/otd-build-ca.pem SSL_CERT_FILE=/tmp/otd-build-ca.pem; \
+      trap 'rm -f /tmp/otd-build-ca.pem' EXIT; \
+    fi; \
+    mkdir -p /opt/otd-library; \
+    Rscript -e 'options(Ncpus=2); install.packages("renv", repos="https://cloud.r-project.org"); renv::consent(provided=TRUE); renv::restore(lockfile="renv.lock", library="/opt/otd-library", prompt=FALSE)'
 COPY . .
 RUN R CMD build . && R CMD INSTALL --install-tests "OpenTrialDesign_$(Rscript -e 'cat(read.dcf("DESCRIPTION")[1,"Version"])').tar.gz" \
     && Rscript -e 'library(OpenTrialDesign); stopifnot(sample_size(trial_spec())$data$n_per_arm == 64)' \

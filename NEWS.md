@@ -1,3 +1,13 @@
+# OpenTrialDesign 0.5.2
+
+* Add localized example descriptions and bilingual search in all 30
+  examples. Extend translation coverage in tables, charts and study reviews.
+* Add independent numerical checks of Dunnett, crossover TOST, beta
+  posteriors and the recruitment mixture to the verification workflow.
+* Restore dependencies with an optional build-only CA. Keep the additional
+  certificate out of the running image.
+* Include the study planner, advanced analyses and replay tools listed below.
+
 # OpenTrialDesign 0.5.1.9002 (development version)
 
 * Add balanced Dunnett comparisons, AB/BA bioequivalence, Bayesian binary

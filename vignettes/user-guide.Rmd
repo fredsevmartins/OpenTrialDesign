@@ -25,7 +25,7 @@ from that checkout, activate the same library with
 `source("scripts/product-library.R")` and `activate_product_library()`.
 
 For an existing R library with the package dependencies installed, use
-`R CMD INSTALL OpenTrialDesign_0.5.1.tar.gz` with the verified release archive.
+`R CMD INSTALL OpenTrialDesign_0.5.2.tar.gz` with the verified release archive.
 Install the relevant optional engines for the intended workflows. The browser
 interface requires Shiny, Word and HTML reporting require rmarkdown and Pandoc, and
 PDF reporting additionally requires LaTeX. The repository's Docker image
@@ -36,8 +36,26 @@ normal-means designs with unequal allocation and superiority, noninferiority,
 or equivalence objectives, one-sided group sequential and two-stage adaptive
 normal designs, exponential proportional-hazards planning and simulation,
 and piecewise-exponential nonproportional-hazards simulation. Choose the
-specific adapter whose assumptions match the proposed trial. Cluster,
-recurrent-event, and competing-risk designs are outside the supported scope.
+specific adapter whose assumptions match the proposed trial. The study
+planner supports equal-sized, independently randomized clusters for a continuous
+outcome. Unequal cluster sizes, recurrent events and competing risks are outside
+the supported scope.
+
+## First session
+
+Select EN, PT-BR or ES in the toolbar. Under **Example library**, search
+by ID, English title or a term in the selected language. Under **Advanced
+analyses**, select Dunnett and run the default example. Confirm 82 evaluable
+participants per arm and 328 in total. A change in the number of active
+arms marks the saved calculation as outdated. Recalculate before exporting
+if the new assumptions are intended.
+
+Open **Projects and exports** to save the project JSON, analysis CSV or
+replay script. Under **Scientific reporting**, choose the saved calculation
+and export Word, PDF or HTML. The summary uses the selected language.
+Raw output, engine diagnostics, the detailed guide and API identifiers
+retain their original language. JSON and R scripts preserve numeric precision
+and do not depend on the interface language.
 
 ## Specify the scientific question
 

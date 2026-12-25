@@ -25,8 +25,13 @@ using BuildKit's `extra_ca` secret:
 
 ```sh
 docker build --secret id=extra_ca,src=/path/to/trusted-ca-bundle.pem \
-  -t opentrialdesign:0.5.1 .
+  -t opentrialdesign:0.5.2 .
+docker compose up -d --no-build
 ```
+
+The secret augments the system trust store during R dependency restoration.
+The build removes the combined bundle before committing that layer. The
+running application uses the image's original trust store.
 
 For a VFS Docker host, allow space for full copies of image layers and container
 filesystems. If a build succeeds but the container cannot start because of
@@ -57,18 +62,17 @@ for installation and startup.
 
 ## Install a versioned source package
 
-Download the source archive, dependency lockfile, and checksums from the
-[0.5.1 release](https://github.com/fredsevmartins/OpenTrialDesign/releases/tag/v0.5.1).
-With the listed files in one directory, verify them before installing:
+For an R library with dependencies installed, build the source archive
+from the root of this checkout, install it and verify the package version.
 
 ```sh
-sha256sum -c SHA256SUMS
-R CMD INSTALL OpenTrialDesign_0.5.1.tar.gz
+R CMD build .
+R CMD INSTALL --install-tests OpenTrialDesign_0.5.2.tar.gz
+Rscript -e 'stopifnot(packageVersion("OpenTrialDesign") == "0.5.2")'
 ```
 
-Source installation requires the package dependencies to be available in R.
-Use the native installer from the tagged revision for a locked dependency
-restore. To use Docker, build from the tagged source as described above.
+The native installer above restores the committed lockfile. When using a
+published archive, compare its checksum with the corresponding release manifest.
 
 ## Run a saved design from the command line
 
