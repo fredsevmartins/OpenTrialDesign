@@ -1,4 +1,4 @@
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 from pathlib import Path
 import os,json,csv,zipfile,hashlib
 root=Path(__file__).resolve().parents[1];out=root/'validation';checks=[]
@@ -21,6 +21,11 @@ with sync_playwright() as p:
  record('fixed planning and achieved power')
  page.locator('#alpha').fill('1');page.locator('#calculate').click()
  page.wait_for_function("document.querySelector('#fixed').textContent.includes('strictly between')")
+ for locale, phrase in [("pt-BR", "estritamente entre 0 e 1"), ("es", "estrictamente entre 0 y 1"), ("en", "strictly between 0 and 1")]:
+  page.locator("#language").select_option(locale)
+  expect(page.locator("#fixed_result_summary")).to_contain_text(phrase)
+  expect(page.locator("#alpha")).to_have_value("1")
+ record("language switch preserves invalid input and refreshes the diagnostic")
  page.locator('#alpha').fill('0.05');page.locator('#calculate').click()
  page.wait_for_function("document.querySelector('#fixed').textContent.includes('64')")
  record('invalid scientific input and recovery without session disconnect')
