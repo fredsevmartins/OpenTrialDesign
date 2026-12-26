@@ -1,6 +1,7 @@
 library(shiny)
 library(OpenTrialDesign)
 sys.source(system.file("shiny/advanced.R", package = "OpenTrialDesign"), envir = environment())
+sys.source(system.file("shiny/diagnostics.R", package = "OpenTrialDesign"), envir = environment())
 sys.source(system.file("shiny/planner.R", package = "OpenTrialDesign"), envir = environment())
 
 decorative_icon <- function(...) {
@@ -517,10 +518,6 @@ fixed_kpi <- function(label, value, glyph, palette) {
     div(span(class = "otd-metric-label", label), strong(class = "otd-metric-value", value)))
 }
 
-calculation_issue <- function(message, title = "Calculation could not be completed") {
-  div(class = "otd-calculation-issue", role = "alert", strong(title), p(message))
-}
-
 scientific_table <- function(data, label, loc = identity) {
   headings <- loc(names(data))
   unchanged <- headings == names(data)
@@ -670,15 +667,23 @@ scenario_plot_data <- function(batch) {
 }
 
 server <- function(input, output, session) {
-  safe <- function(expr) tryCatch(expr, error=function(e) validate(shiny::need(FALSE,conditionMessage(e))))
   value <- function(x, default) if (is.null(x)) default else x
+  language <- reactive(value(input$language, "en"))
+  loc <- function(text) translated(text, language())
+  diagnostic <- function(message) localized_diagnostic(message, language())
+  notify_error <- function(e) showNotification(diagnostic(conditionMessage(e)), type = "error")
+  safe <- function(expr) tryCatch(expr, error = function(e)
+    validate(shiny::need(FALSE, diagnostic(conditionMessage(e)))))
+  calculation_issue <- function(message, title = "Calculation could not be completed") {
+    div(class = "otd-calculation-issue", role = "alert", strong(loc(title)), p(diagnostic(message)))
+  }
   fixed_parameters <- reactive(list(endpoint=value(input$endpoint,"normal"), effect=value(input$effect,.5),
     sd=value(input$sd,1), p_control=value(input$pcontrol,.3), alpha=value(input$alpha,.05),
     power=value(input$power,.8), alternative=value(input$alternative,"two.sided")))
   specification <- reactive(safe(do.call(trial_spec,fixed_parameters())))
   information <- reactive({
     fractions<-suppressWarnings(as.numeric(strsplit(value(input$information,"0.5,1"),",",fixed=TRUE)[[1]]))
-    validate(shiny::need(length(fractions)>=2 && length(fractions)<=10,"App supports 2 to 10 information looks."))
+    validate(shiny::need(length(fractions)>=2 && length(fractions)<=10,loc("App supports 2 to 10 information looks.")))
     fractions
   })
   seq_parameters <- reactive(list(information=information(), alpha=value(input$gsalpha,.025),
@@ -732,12 +737,11 @@ server <- function(input, output, session) {
   planning_errors<-reactiveValues()
   eager<-function(key,expression)tryCatch({
     answer<-force(expression);planning[[key]]<-answer;planning_errors[[key]]<-NULL
-  },error=function(e){planning_errors[[key]]<-conditionMessage(e);showNotification(conditionMessage(e),type="error")})
+  },error=function(e){planning_errors[[key]]<-conditionMessage(e);notify_error(e)})
   planned<-function(key){
-    validate(shiny::need(is.null(planning_errors[[key]]),planning_errors[[key]]))
+    validate(shiny::need(is.null(planning_errors[[key]]), diagnostic(planning_errors[[key]])))
     planning[[key]]
   }
-  language <- reactive(value(input$language, "en"))
   live_advanced <- reactive(advanced_project(input))
   observeEvent(input$advanced_go, {
     eager("advanced", execute_project(live_advanced()))
@@ -751,18 +755,28 @@ server <- function(input, output, session) {
   })
   portuguese <- reactive(identical(input$language, "pt-BR"))
   tr <- function(en, pt) if (portuguese()) pt else translated(en, language())
-  loc <- function(text) translated(text, language())
   display_table <- function(data) {
     if (!is.null(data)) names(data) <- loc(names(data))
     data
   }
+  job_parts <- function(message) {
+    # A background worker uses "failed <detail>". Foreground jobs use
+    # "Failed: <detail>". Split once to preserve punctuation in the detail.
+    if (startsWith(message, "failed ")) {
+      return(list(state = "Failed", detail = substring(message, 8)))
+    }
+    separator <- regexpr(": ", message, fixed = TRUE)
+    if (separator < 0) return(list(state = trimws(message), detail = ""))
+    list(state = substr(message, 1, separator - 1), detail = substring(message, separator + 2))
+  }
+  job_detail <- function(job) {
+    if (job$state %in% c("Failed", "Cancellation failed")) diagnostic(job$detail) else loc(job$detail)
+  }
   job_label <- function(message) {
     if (language() == "en") return(message)
-    fields <- strsplit(message, ": ", fixed = TRUE)[[1]]
-    if (!length(fields)) return("")
-    fields[1] <- loc(fields[1])
-    if (length(fields) == 2) fields[2] <- loc(fields[2])
-    paste(fields, collapse = " · ")
+    job <- job_parts(message)
+    if (!nzchar(job$detail)) return(loc(job$state))
+    paste(loc(job$state), job_detail(job), sep = " · ")
   }
   localized_rows <- function(fields, label) {
     names(fields) <- loc(names(fields))
@@ -850,7 +864,7 @@ server <- function(input, output, session) {
     n <- mc_count()
     if (n > 100000) stop("Suggested count exceeds the 100,000 replication limit.")
     updateNumericInput(session, "nsim", value = n)
-  }, error = function(e) showNotification(conditionMessage(e), type = "error")))
+  }, error = notify_error))
   observeEvent(input$calculate,{
     parameters<-fixed_parameters();n<-value(input$n,64)
     eager("fixed",execute_project(make_project("fixed_sample_size",sizing_parameters(),"Fixed trial sample size")))
@@ -859,7 +873,7 @@ server <- function(input, output, session) {
   observeEvent(input$sequential, eager("seq", execute_project(boundary_project())))
   observeEvent(input$seqsample, eager("seqsample", {
     validate(shiny::need(value(input$endpoint, "normal") == "normal",
-      "Integer mean enrollment requires the Normal mean endpoint."))
+      loc("Integer mean enrollment requires the Normal mean endpoint.")))
     execute_project(sequential_enrollment_project())
   }))
   observeEvent(input$survival, eager("survival", execute_project(survival_plan_project())))
@@ -868,18 +882,18 @@ server <- function(input, output, session) {
   launch_body <- function(project, destination) {
     previous <- active_job()
     if (!is.null(previous) && simulation_status(previous$handle)$state=="running") {
-      showNotification("Cancel or finish the active simulation before starting another.",type="message"); return(invisible(NULL))
+      showNotification(loc("Cancel or finish the active simulation before starting another."),type="message"); return(invisible(NULL))
     }
     count <- value(project$parameters$nsim,1000)
-    if (count>100000) {showNotification("App limit: 100,000 replications per job. Use the R API for larger runs.",type="error"); return(invisible(NULL))}
+    if (count>100000) {showNotification(loc("App limit: 100,000 replications per job. Use the R API for larger runs."),type="error"); return(invisible(NULL))}
     tryCatch({
       handle <- start_simulation(project)
       active_job(list(handle=handle,destination=destination))
       job_message(paste("Running:",project$title))
-    },error=function(e) {job_message(paste("Failed:",conditionMessage(e)));showNotification(conditionMessage(e),type="error")})
+    },error=function(e) {job_message(paste("Failed:",conditionMessage(e)));notify_error(e)})
   }
   launch <- function(project, destination) tryCatch(launch_body(project,destination),
-    error=function(e){job_message(paste("Failed:",conditionMessage(e)));showNotification(conditionMessage(e),type="error")})
+    error=function(e){job_message(paste("Failed:",conditionMessage(e)));notify_error(e)})
   harvest_job <- function() {
     current <- active_job(); if(is.null(current)) return(invisible(NULL))
     status <- simulation_status(current$handle)
@@ -898,7 +912,7 @@ server <- function(input, output, session) {
   observe({invalidateLater(300,session);harvest_job()})
   observeEvent(input$cancel,{
     current<-active_job();if(!is.null(current))tryCatch({cancel_simulation(current$handle);harvest_job()},
-      error=function(e){job_message(paste("Cancellation failed:",conditionMessage(e)));showNotification(conditionMessage(e),type="error")})
+      error=function(e){job_message(paste("Cancellation failed:",conditionMessage(e)));notify_error(e)})
   })
   session$onSessionEnded(function(){current<-isolate(active_job());if(!is.null(current))cancel_simulation(current$handle)})
   observeEvent(input$simulate, launch(fixed_sim_project(), "sim"))
@@ -933,7 +947,7 @@ server <- function(input, output, session) {
       handle<-start_scenarios(projects)
       active_job(list(handle=handle,destination="batch"));job_message("Running: scenario sensitivity analysis")
     } else batch(run_scenarios(projects))
-  },error=function(e){showNotification(conditionMessage(e),type="error")}))
+  }, error = notify_error))
   output$comparison_csv<-downloadHandler(filename=function()"OpenTrialDesign-scenarios.csv",content=function(file){
     req(batch());utils::write.csv(batch()$data$summary,file,row.names=FALSE)})
   output$comparison_bundle<-downloadHandler(filename=function()"OpenTrialDesign-scenarios.zip",content=function(file){req(batch());export_bundle(batch(),file,include_report=FALSE)})
@@ -950,13 +964,13 @@ server <- function(input, output, session) {
       opened(NULL)
       results$imported <- NULL
       import_error(conditionMessage(e))
-      showNotification(conditionMessage(e), type = "error")
+      notify_error(e)
     })
   })
   observeEvent(input$runproject,{
     req(opened());p<-opened()
     if(p$workflow %in% c("recruitment_simulation","fixed_simulation","adaptive_simulation","survival_simulation","example","means_simulation","nonph_simulation"))launch(p,"imported")
-    else tryCatch({results$imported<-execute_project(p)},error=function(e)showNotification(conditionMessage(e),type="error"))
+    else tryCatch({results$imported<-execute_project(p)},error = notify_error)
   })
   selected <- reactive(switch(value(input$report_source, "fixed"),
     advanced = planning$advanced, planner = planning$planner, fixed = planning$fixed, power = planning$power, calibration = planning$calibration, fisher = planning$fisher, seq = planning$seq, seqsample = planning$seqsample,
@@ -988,9 +1002,8 @@ server <- function(input, output, session) {
   output$dashboard_simulation <- renderUI({
     message <- job_message()
     if (identical(message, "Idle")) return(metric_value(tr("Idle", "Inativa"), tr("No active job", "Nenhuma tarefa ativa")))
-    state <- sub("[: ].*$", "", message)
-    detail <- trimws(sub("^[^: ]+[: ]*", "", message))
-    metric_value(loc(tools::toTitleCase(state)), if (nzchar(detail)) loc(detail) else loc("Most recent job"))
+    job <- job_parts(message)
+    metric_value(loc(job$state), if (nzchar(job$detail)) job_detail(job) else loc("Most recent job"))
   })
 
   output$dashboard_overview <- renderUI(localized_rows(fixed_design_summary(specification(), language()), tr("Live study design", "Desenho atual")))
@@ -1447,7 +1460,7 @@ server <- function(input, output, session) {
           else loc("Calculate design uses the score approximation. Use the separate Fisher planner for exact-test sizing.")),
         p(loc("At nominal 5%, exact enumeration of the uncorrected score test gives 5.69% rejection with 50 participants per arm and a 50% common response rate. Adequate expected counts do not guarantee calibration.")),
         downloadButton("binary_calibration",loc("Download historical score calibration examples")))
-    },error=function(e)div(role="alert",conditionMessage(e)))
+    },error=function(e)div(role="alert",diagnostic(conditionMessage(e))))
   })
   output$binary_calibration<-downloadHandler(filename=function()"binary-score-calibration-v0.3.0.csv",content=function(file){
     file.copy(system.file("validation/binary-score-calibration.csv",package="OpenTrialDesign"),file)
@@ -1505,7 +1518,7 @@ server <- function(input, output, session) {
           tags$tbody(lapply(seq_len(nrow(d)),function(i)tags$tr(tags$th(scope="row",review_field(d$field[i])),tags$td(review_value(d$value[i])))))),
         lapply(extras,function(extra)tags$details(tags$summary(loc(extra$title)),review_table(review_project(extra)))))
     }, error = function(e) {
-      p(class = "otd-review-error", role = "alert", conditionMessage(e))
+      p(class = "otd-review-error", role = "alert", diagnostic(conditionMessage(e)))
     })
   })
   outputOptions(output, "scientific_review", suspendWhenHidden = FALSE)
@@ -1514,8 +1527,8 @@ server <- function(input, output, session) {
   output$fixed<-renderPrint({
     plan <- planning$fixed
     if (!is.null(plan)) print_technical(plan)
-    if (!is.null(planning_errors$fixed)) cat(planning_errors$fixed, "\n")
-    if (!is.null(planning_errors$power)) cat(planning_errors$power, "\n")
+    if (!is.null(planning_errors$fixed)) cat(diagnostic(planning_errors$fixed), "\n")
+    if (!is.null(planning_errors$power)) cat(diagnostic(planning_errors$power), "\n")
     else if (!is.null(planning$power)) print_technical(planning$power)
   })
   output$sequential_result<-renderPrint(print_technical(seq()))
@@ -1551,7 +1564,7 @@ server <- function(input, output, session) {
     if (is.null(opened())) return(helpText(loc("Open a valid project to enable execution.")))
     actionButton("runproject", loc("Execute opened project"), class = "btn-primary")
   })
-  output$import_preview<-renderPrint({if(!is.null(import_error()))cat(import_error()) else {print_technical(opened())}})
+  output$import_preview<-renderPrint({if(!is.null(import_error()))cat(diagnostic(import_error())) else {print_technical(opened())}})
   output$downloads<-renderUI({x<-selected();if(is.null(x))return(empty_result(loc("No result selected"), loc("Calculate or execute a project and select its result to export.")));tagList(
     p(class = "otd-field-help", paste("Frozen export source —", x$project$title, "·", x$provenance$method)),
     if(!is.null(x$project))downloadButton("project",tr("Save project JSON", "Salvar projeto JSON")),
@@ -1573,7 +1586,7 @@ server <- function(input, output, session) {
   output$report<-downloadHandler(filename=function()paste0("OpenTrialDesign-report.",value(input$report_format,"html")),content=function(file)render_report(selected(),file,value(input$report_format,"html"),language()))
   output$guide<-downloadHandler(filename=function()"OpenTrialDesign-user-guide.html",content=function(file){
     guide<-system.file("doc/user-guide.html",package="OpenTrialDesign")
-    if(!nzchar(guide))stop("Install the built source package to include the rendered user guide.")
+    if(!nzchar(guide))stop(loc("Install the built source package to include the rendered user guide."))
     file.copy(guide,file)
   })
 }
